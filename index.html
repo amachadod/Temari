@@ -28,7 +28,7 @@ body{margin:0;overflow:hidden;background:radial-gradient(80% 60% at 50% 20%,#fbf
 </head>
 <body>
 <style>
-.fit{width:100vw;height:100vh;height:100dvh;display:grid;place-items:center;overflow:hidden}
+.fit{width:100vw;height:100vh;height:100dvh;display:grid;grid-template:100% / 100%;place-items:center;overflow:hidden}
 .device{--body:linear-gradient(180deg,#e6e6e2,#cdcdc8);--edge:#b6b6b0;--key:#f2f2ee;--keyS:#a7a7a1;--kink:#262626;--lab:#5a5a55;--led:var(--org);
   position:relative;width:380px;flex:none;border-radius:34px;padding:12px 14px 16px;background:var(--body);color:var(--kink);transform-origin:center center;
   box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -2px 0 rgba(0,0,0,.08) inset,0 0 0 1px var(--edge),0 40px 70px -30px rgba(0,0,0,.45),0 12px 24px -12px rgba(0,0,0,.25)}
@@ -122,12 +122,28 @@ body{margin:0;overflow:hidden;background:radial-gradient(80% 60% at 50% 20%,#fbf
       <button class="k big nol" id="zenBtn" aria-label="Full screen glyph mode">Zen</button>
     </div>
   </div>
+  <div class="kbd" id="kbd" aria-label="Keyboard: every key is in the scale"></div>
 </div>
 </div>
 <input type="file" id="fileUp" accept="audio/*,video/*" hidden><input type="file" id="fileCam" accept="video/*" capture="user" hidden>
 <button class="zenx" id="zenX" aria-label="Exit full screen">×</button>
 
 <style>
+/* ---------- Keys: horizontal device with an in-scale keyboard ---------- */
+.kbd{display:none}
+.device.wide{width:820px;display:grid;grid-template-columns:262px 1fr;grid-template-areas:"ports ports" "top panel" "screen panel" "kbd kbd";column-gap:16px;align-items:start}
+.device.wide .ports{grid-area:ports}.device.wide .top{grid-area:top;grid-template-columns:1fr 92px;margin-bottom:8px}
+.device.wide .screen{grid-area:screen}.device.wide .panel{grid-area:panel;margin-top:0;align-self:stretch;align-content:space-between}
+.device.wide .kbd{grid-area:kbd;display:block;position:relative;height:118px;margin-top:12px;touch-action:none}
+.kbd .w{position:absolute;top:0;bottom:0;border-radius:0 0 9px 9px;background:var(--key);box-shadow:0 0 0 1px var(--keyS),0 3px 0 var(--keyS),inset 0 -6px 8px -6px rgba(0,0,0,.12);cursor:pointer}
+.kbd .b{position:absolute;top:0;height:60%;border-radius:0 0 7px 7px;background:#1d1d1d;box-shadow:0 3px 0 #000,0 6px 8px -4px rgba(0,0,0,.5);z-index:2;cursor:pointer}
+.kbd .w.root::after{content:'';position:absolute;left:50%;bottom:12px;width:5px;height:5px;margin-left:-2.5px;border-radius:1px;background:var(--led)}
+.kbd .w.on{transform:translateY(2px);box-shadow:0 0 0 1px var(--keyS),0 1px 0 var(--keyS),inset 0 3px 8px rgba(0,0,0,.15)}
+.kbd .b.on{transform:translateY(2px);box-shadow:0 1px 0 #000;background:#000}
+.device[data-look=void] .kbd .b{background:#efefef;box-shadow:0 3px 0 #777}
+.device[data-look=alu] .kbd .w{background:radial-gradient(130% 70% at 50% 100%,#fdfdfc,#ececea 60%,#dfdfdc);box-shadow:0 0 0 1px #c4c5c4,0 2px 0 #b6b7b6,0 6px 8px -5px rgba(0,0,0,.3),inset 0 1px 0 #fff}
+.device[data-look=alu] .kbd .b{background:linear-gradient(180deg,#323336,#1d1e20);box-shadow:0 0 0 1px #111,0 3px 0 #0b0b0c,0 7px 9px -5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+body.zen .kbd{visibility:hidden}
 /* ---------- looks ---------- */
 .device[data-look=ember]{--body:linear-gradient(180deg,#ff8b4e,#ee6127);--edge:#cf4c17;--key:#ffa46f;--keyS:#c4470f;--kink:#3a1406;--lab:#5d1f06;--led:#fff3c4}
 .device[data-look=ember] .brand i{color:#fff4ea}
@@ -281,7 +297,7 @@ const SOUNDS={
   kalimba:{n:'Kalimba',ratio:1,idx:3.5,att:.002,rel:1.4,md:.12,oct:0},
   koto:{n:'Koto',ratio:3,idx:2.8,att:.001,rel:1.9,md:.06,oct:0},
   shaku:{n:'Flute',ratio:1,idx:.35,att:.18,rel:2.2,md:1,oct:0,breath:true},
-  yours:{n:'Yours',ratio:1,idx:1,att:.02,rel:3,md:1,oct:0}
+  yours:{n:'Sample',ratio:1,idx:1,att:.02,rel:3,md:1,oct:0}
 };
 const HINTS={
   drift:'It plays itself, like tape loops. Tap a ring to mute or unmute it, tap the centre for a new piece.',
@@ -293,16 +309,16 @@ const HINTS={
   breathe:'Press Play and follow the circle: in 4, hold 2, out 6.'
 };
 const NAMES={drift:'Drift',garden:'Garden',orbit:'Orbit',ink:'Ink',river:'River',tiles:'Tiles'};
-const PAGES={mood:'Mood',sound:'Sound',yours:'Yours',layer:'Layer',screen:'Screen',look:'Look'};
+const PAGES={mood:'Mood',sound:'Sound',yours:'Sample',layer:'Layer',screen:'Screen',look:'Look'};
 const LOOKS={glyph:{n:'Glyph',d:'glyph'},void:{n:'Void',d:'glyph'},alu:{n:'Aluminium',d:'glyph'}};
 const KN={space:[0,100],echo:[0,100],shim:[20,200],speed:[40,120]};
 const AMB={drone:'Drone',water:'Water',rain:'Rain',nature:'Nature',wind:'Wind',tape:'Tape'};
 
-let S={mode:'drift',mood:'dawn',sound:'bell',space:65,echo:35,shim:100,speed:70,fmt:'sq',rk:'video',drone:false,water:false,rain:false,nature:false,wind:false,vol:{drone:60,water:60,rain:60,nature:60,wind:60,tape:60},volv:0,disp:'glyph',look:'glyph',page:'mood'};
+let S={mode:'drift',mood:'dawn',sound:'bell',space:65,echo:35,shim:100,speed:70,fmt:'sq',rk:'video',drone:false,water:false,rain:false,nature:false,wind:false,vol:{drone:60,water:60,rain:60,nature:60,wind:60,tape:60},volv:0,wide:false,disp:'glyph',look:'glyph',page:'mood'};
 let saved={};try{saved=JSON.parse(localStorage.getItem('temari1')||localStorage.getItem('ng3')||'{}')||{}}catch(e){}
 for(const k in S)if(typeof saved[k]===typeof S[k])S[k]=saved[k];
 if(!NAMES[S.mode])S.mode='drift';if(!MOODS[S.mood])S.mood=S.mood==='sakura'?'kyoto':'dawn';if(!SOUNDS[S.sound])S.sound='bell';if(!LOOKS[S.look])S.look=S.look==='sumi'?'void':'glyph';if(!PAGES[S.page])S.page='mood';
-if(!['smooth','pixel','glyph'].includes(S.disp))S.disp='smooth';S.fmt='sq';S.tape=false;if(!['video','audio'].includes(S.rk))S.rk='video';
+if(!['smooth','pixel','glyph'].includes(S.disp))S.disp='smooth';S.fmt='sq';S.tape=false;S.rk='audio';if(typeof S.wide!=='boolean')S.wide=false;
 {const v0=S.volv===2?S.vol:null;S.vol={};for(const k of ['drone','water','rain','nature','wind','tape'])S.vol[k]=Math.max(0,Math.min(100,(v0&&+v0[k]===+v0[k]?+v0[k]:60)));S.volv=2}
 for(const k in KN)S[k]=Math.max(KN[k][0],Math.min(KN[k][1],+S[k]||KN[k][0]));
 let garden=Array.isArray(saved.garden)&&saved.garden.length===64?saved.garden.map(Boolean):(()=>{const g=new Array(64).fill(false);[[5,0],[7,0],[3,1],[1,2],[4,3],[6,4],[7,4],[2,5],[0,6],[3,7]].forEach(([r,c])=>g[r*8+c]=true);return g})();
@@ -465,7 +481,7 @@ function yourVoice(m,t,vel){
   YS.showUntil=Math.max(YS.showUntil,performance.now()+1200);
 }
 function tapeOn(){
-  if(!ctx||YS.tape)return;if(!YS.buf){S.tape=false;say('Record or upload a sound in Yours first. The Tape layer loops it slowly.');return}
+  if(!ctx||YS.tape)return;if(!YS.buf){S.tape=false;say('Record or upload a sound in Sample first. The Tape layer loops it slowly.');return}
   const src=ctx.createBufferSource(),lp=ctx.createBiquadFilter(),g=ctx.createGain();src.buffer=YS.buf;src.loop=true;src.playbackRate.value=.5;
   lp.type='lowpass';lp.frequency.value=1800;g.gain.setValueAtTime(0,ctx.currentTime);g.gain.linearRampToValueAtTime(.35,ctx.currentTime+3);
   src.connect(lp);lp.connect(g);g.connect(lb('tape',bus));src.start();YS.tape={src,g};
@@ -525,7 +541,7 @@ function bloom(x,y,ci,big=1){
   for(let k=0;k<10*big;k++)parts.push({x,y,ci,vx:(Math.random()-.5)*1.6*dpr,vy:(-Math.random()*1.6-.2)*dpr,a:1,s:(Math.random()*2+1)*dpr});
   energy=Math.min(1,energy+.22);if(parts.length>500)parts.splice(0,parts.length-500);
 }
-const isGly=()=>S.look==='glyph'||S.look==='void'||S.look==='alu';const round=()=>isGly()&&S.fmt==='sq'&&!zen;let zen=false;
+const isGly=()=>S.look==='glyph'||S.look==='void'||S.look==='alu';const round=()=>isGly()&&S.fmt==='sq'&&!zen;let zen=false;const ROT=()=>S.wide&&!zen&&innerHeight>innerWidth,cY=e=>ROT()?-e.clientX:e.clientY;
 const box=()=>{const s=Math.min(W,H)*(round()?.66:.9);return{x:(W-s)/2,y:(H-s)/2,s}};
 function dot(x,y,r,fill){cx.fillStyle=fill;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
 function glow(x,y,r,ci,a){const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col(ci,a));g.addColorStop(1,col(ci,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
@@ -796,7 +812,7 @@ function loop(now){
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 requestAnimationFrame(loop);
 
-const pt=e=>{const rc=cv.getBoundingClientRect();return[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};let dragging=false;
+const pt=e=>{const rc=cv.getBoundingClientRect();return ROT()?[(e.clientY-rc.top)*W/rc.height,(rc.right-e.clientX)*H/rc.width]:[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};let dragging=false;
 cv.addEventListener('pointerdown',e=>{
   initAudio();const[x,y]=pt(e);dragging=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(!touched&&!['breathe','tiles','ink'].includes(S.mode)){touched=true;if(!running)setRunning(true)}
@@ -808,7 +824,7 @@ cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
 
 /* ---------- fit the device to one screen ---------- */
 const dev=$('device');
-function fit(){if(zen){dev.style.transform='none';return}const s=Math.min((innerWidth-8)/dev.offsetWidth,(innerHeight-8)/dev.offsetHeight,1.35);dev.style.transform=`scale(${s})`}
+function fit(){if(zen){dev.style.transform='none';return}const r=ROT(),aw=(r?innerHeight:innerWidth)-8,ah=(r?innerWidth:innerHeight)-8,s=Math.min(aw/dev.offsetWidth,ah/dev.offsetHeight,1.35);dev.style.transform=(r?'rotate(90deg) ':'')+`scale(${s})`}
 new ResizeObserver(fit).observe(dev);addEventListener('resize',fit);fit();
 
 /* ---------- panel ---------- */
@@ -826,8 +842,8 @@ function renderCtx(){
   else if(S.page==='sound')h=Object.entries(SOUNDS).map(([k,v])=>keyHTML('sound',k,v.n,k===S.sound)).join('');
   else if(S.page==='yours')h=keyHTML('ys','mic','Mic 5s',false)+keyHTML('ys','cam','Camera',false)+keyHTML('ys','up','Upload',false)+keyHTML('ys','show','Waves',!!YS.coef)+keyHTML('ys','use','Use it',S.sound==='yours');
   else if(S.page==='layer')h=Object.entries(AMB).map(([k,v])=>keyHTML('layer',k,v,!!S[k])).join('');
-  else if(S.page==='screen')h=[['smooth','Smooth'],['pixel','Pixel'],['glyph','Glyph']].map(([k,v])=>keyHTML('disp',k,v,S.disp===k)).join('')+keyHTML('rk','toggle',S.rk==='video'?'Rec vid':'Rec snd',true);
-  else h=Object.entries(LOOKS).map(([k,v])=>keyHTML('look',k,v.n,k===S.look)).join('');
+  else if(S.page==='screen')h=[['smooth','Smooth'],['pixel','Pixel'],['glyph','Glyph']].map(([k,v])=>keyHTML('disp',k,v,S.disp===k)).join('');
+  else h=Object.entries(LOOKS).map(([k,v])=>keyHTML('look',k,v.n,k===S.look)).join('')+keyHTML('wide','toggle','Keys',S.wide);
   $('ctx').innerHTML=h;$('ctx').classList.toggle('dense',$('ctx').children.length>6);
 }
 function setLook(v){S.look=v;dev.dataset.look=v;dev.toggleAttribute('data-gly',v==='glyph'||v==='void'||v==='alu');document.body.dataset.look=v;S.disp=LOOKS[v].d;renderCtx();save()}
@@ -835,8 +851,8 @@ function setMode(m){setRunning(false);releaseTiles();S.mode=m;queue.length=0;blo
 ['fileUp','fileCam'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)loadYours(await f.arrayBuffer())}));
 (()=>{
   let dk=null,moved=false;const ctxEl=$('ctx');
-  ctxEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g=layer]');if(!b)return;dk={b,k:b.dataset.v,y:e.clientY,v:S.vol[b.dataset.v],id:e.pointerId};moved=false});
-  ctxEl.addEventListener('pointermove',e=>{if(!dk||e.pointerId!==dk.id)return;const dy=dk.y-e.clientY;if(!moved&&Math.abs(dy)<9)return;
+  ctxEl.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-g=layer]');if(!b)return;dk={b,k:b.dataset.v,y:cY(e),v:S.vol[b.dataset.v],id:e.pointerId};moved=false});
+  ctxEl.addEventListener('pointermove',e=>{if(!dk||e.pointerId!==dk.id)return;const dy=dk.y-cY(e);if(!moved&&Math.abs(dy)<9)return;
     if(!moved){moved=true;try{dk.b.setPointerCapture(e.pointerId)}catch(_){}}
     const v=Math.round(Math.max(0,Math.min(100,dk.v+dy)));S.vol[dk.k]=v;dk.b.style.setProperty('--lv',v/100);
     if(LB[dk.k])LB[dk.k].gain.setTargetAtTime(vg(dk.k),ctx.currentTime,.03);showVol(dk.k,v);save()});
@@ -847,7 +863,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
   const b=e.target.closest('[data-g]');if(!b)return;const g=b.dataset.g,v=b.dataset.v;
   if(g==='mode'){if(v!==S.mode)setMode(v);renderModes()}
   else if(g==='page'){S.page=v;renderPages();renderCtx();if(v==='layer')say('Tap a layer to switch it on. Drag a key up or down to change its volume.',4500)}
-  else if(g==='mood'){S.mood=v;setPal();if(droneV.length){droneOff();droneOn()}renderCtx()}
+  else if(g==='mood'){S.mood=v;setPal();buildKbd();if(droneV.length){droneOff();droneOn()}renderCtx()}
   else if(g==='sound'){if(v==='yours'&&!YS.coef){S.page='yours';renderPages();renderCtx();say('First record or upload a sound here.');return}S.sound=v;initAudio();if(ctx)voice(note(4),ctx.currentTime+.01,.4);renderCtx()}
   else if(g==='layer'){initAudio();S[v]=!S[v];S[v]?layerOn(v):layerOff(v);renderCtx()}
   else if(g==='disp'){S.disp=v;renderCtx()}
@@ -857,8 +873,8 @@ document.querySelector('.panel').addEventListener('click',e=>{
     else if(v==='up')$('fileUp').click();
     else if(v==='show'){if(YS.coef){YS.showUntil=performance.now()+5000;say('These are the 16 waves made from your sound. Shimmer picks the orange one.',5000)}else say('Nothing yet. Record or upload a sound first.')}
     else if(v==='use'){if(YS.coef){S.sound='yours';say('Playing with your sound.',2000);renderCtx()}else say('Nothing yet. Record or upload a sound first.')}}
-  else if(g==='rk'){if(rec)return;S.rk=S.rk==='video'?'audio':'video';say(S.rk==='video'?'Rec records video with sound':'Rec records sound only');renderCtx()}
   else if(g==='look')setLook(v);
+  else if(g==='wide')setWide(!S.wide);
   save();
 });
 $('brand').addEventListener('click',()=>{const ks=Object.keys(LOOKS);setLook(ks[(ks.indexOf(S.look)+1)%ks.length]);say(LOOKS[S.look].n+' look',1500)});
@@ -873,8 +889,8 @@ function setK(id,v){
 }
 document.querySelectorAll('.knob').forEach(el=>{
   const id=el.dataset.k,[mn,mx]=KN[id];let y0=0,v0=0,drag=false;
-  el.addEventListener('pointerdown',e=>{drag=true;y0=e.clientY;v0=S[id];el.setPointerCapture(e.pointerId);e.preventDefault()});
-  el.addEventListener('pointermove',e=>{if(drag)setK(id,v0+(y0-e.clientY)*(mx-mn)/160)});
+  el.addEventListener('pointerdown',e=>{drag=true;y0=cY(e);v0=S[id];el.setPointerCapture(e.pointerId);e.preventDefault()});
+  el.addEventListener('pointermove',e=>{if(drag)setK(id,v0+(y0-cY(e))*(mx-mn)/160)});
   const end=()=>{drag=false};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
   el.addEventListener('keydown',e=>{const st=(mx-mn)/40;if(e.key==='ArrowUp'||e.key==='ArrowRight'){setK(id,S[id]+st);e.preventDefault()}if(e.key==='ArrowDown'||e.key==='ArrowLeft'){setK(id,S[id]-st);e.preventDefault()}});
   setK(id,S[id]);
@@ -904,13 +920,38 @@ $('rand').addEventListener('click',()=>{
   save();
 });
 
+/* ---------- Keys: 14 white keys = scale notes, black keys = soft in-scale chords ---------- */
+const KB=$('kbd'),NW=14,BL=[0,1,3,4,5,7,8,10,11,12];
+function buildKbd(){
+  const L=mood().iv.length;let h='';
+  for(let i=0;i<NW;i++)h+=`<div class="w${i%L===0?' root':''}" data-n="w${i}" style="left:calc(${i}*100%/${NW} + 1px);width:calc(100%/${NW} - 3px)"></div>`;
+  BL.forEach(i=>h+=`<div class="b" data-n="b${i}" style="left:calc(${i+1}*100%/${NW} - 100%/${NW*3.2});width:calc(100%/${NW*1.6})"></div>`);
+  KB.innerHTML=h;
+}
+function kbPlay(id){
+  initAudio();if(!ctx)return;if(ctx.state!=='running')ctx.resume();touched=true;
+  const i=+id.slice(1),t=ctx.currentTime+.005,ns=id[0]==='w'?[note(i)]:[note(i),note(i+2),note(i+4)];
+  ns.forEach((m,k)=>voice(m,t+k*.012,id[0]==='w'?.55:.32));
+  bloom((i+.5)/NW*W,H*(.78-i/NW*.56),i%8,id[0]==='b'?1.4:1);
+  const el=KB.querySelector(`[data-n="${id}"]`);if(el){el.classList.add('on');setTimeout(()=>el.classList.remove('on'),160)}
+}
+const kbHeld={};
+KB.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-n]');if(!el)return;e.preventDefault();try{KB.setPointerCapture(e.pointerId)}catch(_){}kbHeld[e.pointerId]=el.dataset.n;kbPlay(el.dataset.n)});
+KB.addEventListener('pointermove',e=>{if(!(e.pointerId in kbHeld))return;const el=document.elementFromPoint(e.clientX,e.clientY),n=el&&KB.contains(el)&&el.dataset.n;if(n&&n!==kbHeld[e.pointerId]){kbHeld[e.pointerId]=n;kbPlay(n)}});
+['pointerup','pointercancel'].forEach(t=>KB.addEventListener(t,e=>{delete kbHeld[e.pointerId]}));
+const KMAP={a:'w0',s:'w1',d:'w2',f:'w3',g:'w4',h:'w5',j:'w6',k:'w7',l:'w8',';':'w9',"'":'w10',w:'b0',e:'b1',t:'b3',y:'b4',u:'b5',o:'b7',p:'b8'};
+addEventListener('keydown',e=>{if(!S.wide||zen||e.repeat||e.metaKey||e.ctrlKey)return;const n=KMAP[e.key.toLowerCase()];if(n){kbPlay(n);e.preventDefault()}});
+function setWide(v){S.wide=v;dev.classList.toggle('wide',v);buildKbd();renderCtx();save();requestAnimationFrame(fit);
+  say(v?(innerHeight>innerWidth?'Keys on. Turn your phone sideways and play the keys.':'Keys on. Every key is in the scale.'):'Keys off.',3500)}
+buildKbd();if(S.wide){dev.classList.add('wide');requestAnimationFrame(fit)}
+
 /* ---------- recording: Rec → Stop → Save ---------- */
 (async()=>{for(let k=0;k<20&&!window.claude;k++)await new Promise(r=>setTimeout(r,250));try{dl=window.claude?await window.claude.use('downloads'):null}catch(e){dl=null}})();
 const pick=l=>{for(const m of l)if(MediaRecorder.isTypeSupported(m))return m;return ''};
 function startRec(){
   initAudio();
   if(!ctx||!recDest||!window.MediaRecorder){say('Recording is not supported in this browser.');return}
-  const audioOnly=S.rk==='audio';let stream,mime;
+  const audioOnly=true;let stream,mime;
   if(audioOnly){stream=recDest.stream;mime=pick(['audio/mp4','audio/webm;codecs=opus','audio/webm'])}
   else{
     if(!cv.captureStream){say('Video capture is not supported here. Switch Screen → Rec snd.');return}
