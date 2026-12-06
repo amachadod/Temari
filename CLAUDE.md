@@ -18,6 +18,11 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 - Keys mode (Look → Keys, `S.wide`): horizontal device with a 14-key in-scale keyboard (white = scale notes, black = soft in-scale chords). Orientation is locked by counter-rotating the device on touch devices (`RD()` returns 0/90/-90): normal Temari stays upright on the phone even when it is turned, Keys stays horizontal (rotated 90° on a portrait viewport) and widens to fill the phone (fit() sets the width, 820–1200px). Pointer code uses `pt()`/`cY()` so it works rotated.
 - Moods: Dawn, Dusk, Dream keys + a "More" selector key (hold and slide up/down, or tap to step) for Kyoto, Snow, Cave, Island, Mist, Ocean; the name is drawn in 3x5 dot letters on the screen (drawPick/dotText/FONT).
 - Garden has four playheads (GH): different speeds, directions and octaves; only the main head blooms.
+- Sound page = 5 family keys (FAM: Bells [Bells, Glass, Mallet], Pluck [Kalimba, Koto], Pads [Pad, Glow, Warm], Piano [E.Piano], Flute); tap again or hold-and-slide to switch inside a family, name shown in dots (showPick/drawPick). Sample is chosen from the Sample page (Use it), not from Sound.
+- FX page: Tape (wow/flutter + saturation + chorus on the master, applyFx), Dark echo (darker, slightly moving echo), Kankyō (about half the scheduled notes via thin(), quieter master).
+- Chimes playground: 7 rods, three unsynced loops of 5/7/11 bars, 75% note chance (CH, chimesSched).
+- Glyph display draws each playground straight onto the dot grid (GDRAW + gBegin/gp/gPaint); blooms become dot rings. Smooth/Pixel still use the normal drawings.
+- Intro: 手毬 drawn in dots from Noto Sans JP (subset), falls and bounces; first tap during it plays te-ma-ri (startIntro/drawIntro/introChime); hints wait until it ends.
 - Sounds include Glow (6 detuned saws + sub, low-pass opened by Shimmer, slow attack, long release, max 8 voices: glowVoice) and Warm (triangle + a little square, filtered: warmVoice).
 - Sample page has Photo: loadPhoto() turns a photo into a Garden pattern (bright cells, max 2 per column), a mood (from average colour) and 16 waves (rows of brightness → harmonics); the photo shows in dots for ~4 s (drawPhoto).
 - Hint messages use the Doto dot font with no background box.
