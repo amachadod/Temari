@@ -230,39 +230,39 @@ body[data-look=void]{background:radial-gradient(80% 60% at 50% 20%,#1c1c1c,#0505
 /* Aluminium: bead-blasted anodised body, soft sculpted keys, coloured knob caps, smoked-glass screen (inspired by TE TX-6 / OP-1 field / K.O. II, not copied) */
 body[data-look=alu]{background:radial-gradient(90% 70% at 50% 15%,#fbfbfa,#e7e7e4)}
 .device[data-look=alu]{--body:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.95' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 9%,rgba(0,0,0,0) 90%,rgba(0,0,0,.07)),linear-gradient(170deg,#e3e4e6,#d6d8db 50%,#cbcdd0);
-  --edge:#b3b6ba;--key:#efefed;--keyS:#bfc0bf;--kink:#2a2b2d;--lab:#6c6e71;--led:#ff4f12;--org:#ff4f12;border-radius:30px;
+  --edge:#b3b6ba;--key:#efefed;--keyS:#bfc0bf;--kink:#2a2b2d;--lab:#6c6e71;--led:#d71921;--org:#d71921;border-radius:30px;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.35),inset 0 -2px 3px rgba(0,0,0,.08),0 0 0 1px #b3b6ba,0 50px 80px -34px rgba(0,0,0,.45),0 16px 30px -16px rgba(0,0,0,.25)}
 .device[data-look=alu] .ports span{background:#ecedee;color:#55575a;box-shadow:none;border-radius:2px;font:500 8px/1 Inter;letter-spacing:.1em}
-.device[data-look=alu] .ports .hot{background:#ff4f12;color:#fff}.device[data-look=alu] .ports .blk{background:#1c1d1f;color:#d9d9d9}
+.device[data-look=alu] .ports .hot{background:#d71921;color:#fff}.device[data-look=alu] .ports .blk{background:#1c1d1f;color:#d9d9d9}
 .device[data-look=alu] .brand b{font:200 36px/1 Inter;letter-spacing:-.04em;color:#36373a}
-.device[data-look=alu] .brand i{font:400 11px/1.2 Inter;color:#ff4f12;letter-spacing:.06em;margin-top:5px}
+.device[data-look=alu] .brand i{font:400 11px/1.2 Inter;color:#d71921;letter-spacing:.06em;margin-top:5px}
 .device[data-look=alu] .grille{border-radius:4px;background:radial-gradient(circle closest-side,#1a1b1d 0 62%,#a3a6aa 70% 82%,transparent 90%) 0 0/8px 8px,#c3c6c9;box-shadow:inset 0 1px 2px rgba(0,0,0,.25),0 1px 0 rgba(255,255,255,.8)}
-.device[data-look=alu] .screen{background:linear-gradient(128deg,rgba(255,255,255,.07) 0 38%,rgba(255,255,255,0) 38.2%),linear-gradient(180deg,#1f2022,#121314);border-radius:14px;padding:16px 16px 6px;
-  box-shadow:0 0 0 1px #8e9195,0 1px 0 1px rgba(255,255,255,.7),inset 0 1px 0 rgba(255,255,255,.08),inset 0 -1px 0 rgba(0,0,0,.6)}
-.device[data-look=alu] .stage{box-shadow:0 0 0 1px #2c2d30,0 0 0 6px #18191b,0 0 0 7px #2b2c2f,0 10px 20px -8px #000}
 .device[data-look=alu] .screw{display:none}
-.device[data-look=alu] .redsq{right:12px;width:6px;height:16px;border-radius:3px;background:#ff4f12;box-shadow:0 0 8px rgba(255,79,18,.7)}
-.device[data-look=alu] .lcd{color:#bfc0c2}
-.device[data-look=alu] .lcd #lcdBpm{color:#f2f2f2;text-shadow:0 0 6px rgba(255,255,255,.25)}
-.device[data-look=alu] .lcd #lcdBpm small,.device[data-look=alu] .lcd #lcdState{color:#ff4f12}
+.device[data-look=alu] .redsq{right:12px;width:6px;height:16px;border-radius:3px;background:#d71921;box-shadow:0 0 8px rgba(215,25,33,.7)}
 .device[data-look=alu] .k{border-radius:8px;color:#2a2b2d;font-weight:500;background:radial-gradient(130% 95% at 50% 0%,#fdfdfc,#ececea 58%,#dfdfdc);
   box-shadow:0 0 0 1px #c4c5c4,0 1.5px 0 #b6b7b6,0 5px 8px -4px rgba(0,0,0,.28),inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.05)}
 .device[data-look=alu] .k:active{transform:translateY(1px);box-shadow:0 0 0 1px #c0c1c0,0 .5px 0 #b6b7b6,0 2px 3px -2px rgba(0,0,0,.3),inset 0 1px 3px rgba(0,0,0,.12)}
 .device[data-look=alu] .k::after{width:4px;height:4px;border-radius:1px;top:6px;right:7px;background:#c8c9ca;box-shadow:none}
-.device[data-look=alu] .k[aria-pressed=true]::after{background:#ff4f12;box-shadow:0 0 5px rgba(255,79,18,.9)}
+.device[data-look=alu] .k[aria-pressed=true]::after{background:#d71921;box-shadow:0 0 5px rgba(215,25,33,.9)}
 .device[data-look=alu] .k.dk{background:linear-gradient(180deg,#323336,#1f2022);color:#ededed;box-shadow:0 0 0 1px #121314,0 1.5px 0 #0b0b0c,0 5px 8px -4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
-.device[data-look=alu] .k.or{background:linear-gradient(180deg,#ff6a33,#ff4f12 60%,#ef4209);color:#fff;box-shadow:0 0 0 1px #d23c08,0 1.5px 0 #b83306,0 5px 8px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.device[data-look=alu] .k.or{background:linear-gradient(180deg,#ec3a40,#d71921 60%,#b8141b);color:#fff;box-shadow:0 0 0 1px #9e1016,0 1.5px 0 #8a0e13,0 5px 8px -4px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)}
 .device[data-look=alu] .tabs .k[aria-pressed=true]{background:linear-gradient(180deg,#2e2f32,#1d1e20);color:#fff;box-shadow:0 0 0 1px #121314,inset 0 1px 0 rgba(255,255,255,.1)}
 .device[data-look=alu] .lab{font:500 8px/1 Inter;letter-spacing:.12em;color:#6c6e71}
 .device[data-look=alu] .kv{color:#6c6e71}
 .device[data-look=alu] .knob,.device[data-look=alu] .knob.bk,.device[data-look=alu] .knob.or{background:radial-gradient(circle closest-side at 44% 40%,rgba(255,255,255,.28),rgba(255,255,255,0) 32%),radial-gradient(circle closest-side,var(--cap) 0 56%,rgba(0,0,0,.28) 59%,#f7f7f6 62%,#e4e5e4 80%,#d0d1d1 100%);
   box-shadow:0 0 0 1px #b7b9bb,0 7px 12px -5px rgba(0,0,0,.4),inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.08)}
-.device[data-look=alu] .knob{--cap:#8d9095}
-.device[data-look=alu] .knob::before,.device[data-look=alu] .knob.bk::before,.device[data-look=alu] .knob.or::before{top:24%;height:17%;width:2.5px;margin-left:-1.25px;transform-origin:50% 153%;background:rgba(255,255,255,.92)}
-.device[data-look=alu] .knob[data-k=space]{--cap:#2c3349}
-.device[data-look=alu] .knob[data-k=echo]{--cap:#b89b70}
-.device[data-look=alu] .knob[data-k=shim]{--cap:#8b8e93}
-.device[data-look=alu] .knob[data-k=speed]{--cap:#ff4f12}
+
+.device[data-look=alu] .screen{background:linear-gradient(160deg,#fbfbfb,#e6e7e9 45%,#d7d9dc);border-radius:14px;padding:16px 16px 6px;box-shadow:0 0 0 1px #b4b7bb,inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.08)}
+.device[data-look=alu] .stage{box-shadow:0 0 0 5px #eeeff0,0 0 0 6px #b2b5b9,0 8px 18px -6px rgba(0,0,0,.5)}
+.device[data-look=alu] .lcd{color:#2a2b2d}
+.device[data-look=alu] .lcd #lcdBpm{color:#2a2b2d;text-shadow:none}
+.device[data-look=alu] .lcd #lcdBpm small,.device[data-look=alu] .lcd #lcdState{color:#d71921}
+.device[data-look=alu] .knob{background:radial-gradient(circle at 38% 30%,#ffffff,#f1f2f3 45%,#d9dbdd 80%,#c4c6c9);box-shadow:0 0 0 1px #b4b7bb,0 7px 12px -5px rgba(0,0,0,.4),inset 0 1px 0 #fff,inset 0 -2px 3px rgba(0,0,0,.1)}
+.device[data-look=alu] .knob::before{background:#2a2b2d}
+.device[data-look=alu] .knob.bk{background:radial-gradient(circle at 38% 30%,#55575b,#2a2b2e 50%,#151618);box-shadow:0 0 0 1px #0f1011,0 7px 12px -5px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.15)}
+.device[data-look=alu] .knob.bk::before{background:#f1f1f1}
+.device[data-look=alu] .knob.or{background:radial-gradient(circle at 38% 30%,#ff6b70,#e0222a 50%,#a8121a);box-shadow:0 0 0 1px #8e1016,0 7px 12px -5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
+.device[data-look=alu] .knob.or::before{background:#fff}
 </style>
 
 <script>
@@ -758,16 +758,16 @@ function glyphOut(){
   }
 }
 
-const DIG=['111101101101111','010110010010111','111001111100111','111001111001111','101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
+const DIG=['01110100011001110101110011000101110','00100011000010000100001000010001110','01110100010000100010001000100011111','11111000100010000010000011000101110','00010001100101010010111110001000010','11111100001111000001000011000101110','00110010001000011110100011000101110','11111000010001000100010000100001000','01110100011000101110100011000101110','01110100011000101111000010001001100'];
 let VOL={k:'',v:0,until:0},volT;
 function showVol(k,v){VOL={k,v,until:performance.now()+1300};$('msg').classList.remove('show');$('lcdMode').textContent=AMB[k].toUpperCase();clearTimeout(volT);volT=setTimeout(lcd,1300)}
 function drawVol(){
   const cols=zen?Math.max(14,Math.round(stage.clientWidth/14)):25,rows=Math.max(1,Math.round(cols*H/W)),cw=W/cols,ch=H/rows;
-  const t=String(VOL.v),dw=t.length*6+(t.length-1)*2,c0=Math.floor((cols-dw)/2),r0=Math.floor((rows-13)/2);
+  const t=String(VOL.v),dw=t.length*6-1,c0=Math.floor((cols-dw)/2),r0=Math.floor((rows-10)/2),b0=Math.floor((cols-15)/2);
   const cell=(c,r,f)=>{cx.fillStyle=f;cx.fillRect(c*cw,r*ch,cw+.5,ch+.5)};
-  cx.fillStyle='#0d0b14';cx.fillRect((Math.min(c0,Math.floor((cols-15)/2))-1)*cw,(r0-1)*ch,(Math.max(dw,15)+2)*cw,15*ch);
-  [...t].forEach((d,i)=>{const p=DIG[+d];for(let y=0;y<5;y++)for(let x=0;x<3;x++)if(p[y*3+x]==='1')for(let a=0;a<2;a++)for(let b=0;b<2;b++)cell(c0+i*8+x*2+a,r0+y*2+b,'#fff')});
-  const b0=Math.floor((cols-15)/2),n=Math.round(VOL.v/100*8);for(let i=0;i<8;i++)cell(b0+i*2,r0+12,i<n?'#fff':'#6e6e6e');
+  cx.fillStyle='#0d0b14';cx.fillRect((Math.min(c0,b0)-1)*cw,(r0-1)*ch,(Math.max(dw,15)+2)*cw,12*ch);
+  [...t].forEach((d,i)=>{const p=DIG[+d];for(let y=0;y<7;y++)for(let x=0;x<5;x++)if(p[y*5+x]==='1')cell(c0+i*6+x,r0+y,'#fff')});
+  const n=Math.round(VOL.v/100*8);for(let i=0;i<8;i++)cell(b0+i*2,r0+9,i<n?'#fff':'#6e6e6e');
 }
 function loop(now){
   if(ctx)while(queue.length&&queue[0].t<=ctx.currentTime){
