@@ -541,7 +541,11 @@ function bloom(x,y,ci,big=1){
   for(let k=0;k<10*big;k++)parts.push({x,y,ci,vx:(Math.random()-.5)*1.6*dpr,vy:(-Math.random()*1.6-.2)*dpr,a:1,s:(Math.random()*2+1)*dpr});
   energy=Math.min(1,energy+.22);if(parts.length>500)parts.splice(0,parts.length-500);
 }
-const isGly=()=>S.look==='glyph'||S.look==='void'||S.look==='alu';const round=()=>isGly()&&S.fmt==='sq'&&!zen;let zen=false;const ROT=()=>S.wide&&!zen&&innerHeight>innerWidth,cY=e=>ROT()?-e.clientX:e.clientY;
+const isGly=()=>S.look==='glyph'||S.look==='void'||S.look==='alu';const round=()=>isGly()&&S.fmt==='sq'&&!zen;let zen=false;const touchDev=matchMedia('(pointer:coarse)').matches;
+const oAng=()=>{const a=screen.orientation&&typeof screen.orientation.angle==='number'?screen.orientation.angle:typeof window.orientation==='number'?window.orientation:90;return((a%360)+360)%360};
+/* orientation lock: normal Temari stays upright on the phone, Keys stays horizontal; returns the rotation in degrees */
+const RD=()=>{if(zen||!touchDev)return 0;const land=innerWidth>innerHeight;if(S.wide)return land?0:90;if(!land)return 0;return oAng()===270?90:-90};
+const ROT=()=>RD()!==0,cY=e=>{const r=RD();return r===90?-e.clientX:r===-90?e.clientX:e.clientY};
 const box=()=>{const s=Math.min(W,H)*(round()?.66:.9);return{x:(W-s)/2,y:(H-s)/2,s}};
 function dot(x,y,r,fill){cx.fillStyle=fill;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
 function glow(x,y,r,ci,a){const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col(ci,a));g.addColorStop(1,col(ci,0));cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
@@ -812,7 +816,7 @@ function loop(now){
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 requestAnimationFrame(loop);
 
-const pt=e=>{const rc=cv.getBoundingClientRect();return ROT()?[(e.clientY-rc.top)*W/rc.height,(rc.right-e.clientX)*H/rc.width]:[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};let dragging=false;
+const pt=e=>{const rc=cv.getBoundingClientRect(),r=RD();return r===90?[(e.clientY-rc.top)*W/rc.height,(rc.right-e.clientX)*H/rc.width]:r===-90?[(rc.bottom-e.clientY)*W/rc.height,(e.clientX-rc.left)*H/rc.width]:[(e.clientX-rc.left)*W/rc.width,(e.clientY-rc.top)*H/rc.height]};let dragging=false;
 cv.addEventListener('pointerdown',e=>{
   initAudio();const[x,y]=pt(e);dragging=true;try{cv.setPointerCapture(e.pointerId)}catch(_){}
   if(!touched&&!['breathe','tiles','ink'].includes(S.mode)){touched=true;if(!running)setRunning(true)}
@@ -824,8 +828,10 @@ cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
 
 /* ---------- fit the device to one screen ---------- */
 const dev=$('device');
-function fit(){if(zen){dev.style.transform='none';return}const r=ROT(),aw=(r?innerHeight:innerWidth)-8,ah=(r?innerWidth:innerHeight)-8,s=Math.min(aw/dev.offsetWidth,ah/dev.offsetHeight,1.35);dev.style.transform=(r?'rotate(90deg) ':'')+`scale(${s})`}
-new ResizeObserver(fit).observe(dev);addEventListener('resize',fit);fit();
+function fit(){if(zen){dev.style.transform='none';return}const r=RD(),sw=r!==0,aw=(sw?innerHeight:innerWidth)-(S.wide?4:8),ah=(sw?innerWidth:innerHeight)-(S.wide?4:8);
+  if(S.wide){const w=Math.round(Math.max(820,Math.min(1200,dev.offsetHeight*aw/ah)))+'px';if(dev.style.width!==w)dev.style.width=w}else if(dev.style.width)dev.style.width='';
+  const s=Math.min(aw/dev.offsetWidth,ah/dev.offsetHeight,1.35);dev.style.transform=(r?`rotate(${r}deg) `:'')+`scale(${s})`}
+new ResizeObserver(fit).observe(dev);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(screen.orientation&&screen.orientation.addEventListener)screen.orientation.addEventListener('change',()=>setTimeout(fit,50));fit();
 
 /* ---------- panel ---------- */
 function lcd(){
@@ -942,7 +948,7 @@ KB.addEventListener('pointermove',e=>{if(!(e.pointerId in kbHeld))return;const e
 const KMAP={a:'w0',s:'w1',d:'w2',f:'w3',g:'w4',h:'w5',j:'w6',k:'w7',l:'w8',';':'w9',"'":'w10',w:'b0',e:'b1',t:'b3',y:'b4',u:'b5',o:'b7',p:'b8'};
 addEventListener('keydown',e=>{if(!S.wide||zen||e.repeat||e.metaKey||e.ctrlKey)return;const n=KMAP[e.key.toLowerCase()];if(n){kbPlay(n);e.preventDefault()}});
 function setWide(v){S.wide=v;dev.classList.toggle('wide',v);buildKbd();renderCtx();save();requestAnimationFrame(fit);
-  say(v?(innerHeight>innerWidth?'Keys on. Turn your phone sideways and play the keys.':'Keys on. Every key is in the scale.'):'Keys off.',3500)}
+  say(v?(touchDev&&innerHeight>innerWidth?'Keys on. Turn your phone sideways and play the keys.':'Keys on. Every key is in the scale.'):'Keys off.',3500)}
 buildKbd();if(S.wide){dev.classList.add('wide');requestAnimationFrame(fit)}
 
 /* ---------- recording: Rec → Stop → Save ---------- */
