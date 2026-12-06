@@ -16,15 +16,16 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 - Layer volume: drag a Layer key up or down (0–100%, default 60%, gain = vol/100*1.5 via lb()); shown as big dot-matrix digits drawn on the canvas (drawVol), layer name on the LCD, no message bubble. Keep it intuitive and uncluttered; everything in scale; no AI-generated audio.
 - Rec records sound only (no video option). The Yours page is labelled "Sample" (internal key still `yours`).
 - Keys mode (Look → Keys, `S.wide`): horizontal device with a 14-key in-scale keyboard (white = scale notes, black = soft in-scale chords). Orientation is locked by counter-rotating the device on touch devices (`RD()` returns 0/90/-90): normal Temari stays upright on the phone even when it is turned, Keys stays horizontal (rotated 90° on a portrait viewport) and widens to fill the phone (fit() sets the width, 820–1200px). Pointer code uses `pt()`/`cY()` so it works rotated.
-- Moods: Dawn, Dusk, Dream keys + a "More" selector key (hold and slide up/down, or tap to step) for Kyoto, Snow, Cave, Island, Mist, Ocean; the name is drawn in 3x5 dot letters on the screen (drawPick/dotText/FONT).
+- Mood and Sound pages: 4 main keys + More. More opens a row with the other options + Back (moreView). Mood: Dawn, Dusk, Dream, Kyoto | Snow, Cave, Island, Mist, Ocean. Sound: Bells, Pad, Koto, Flute | Glass, Mallet, Kalimba, E.Piano, Glow, Warm. The chosen name shows in 3x5 dot letters on the screen (showPick/drawPick).
 - Garden has four playheads (GH): different speeds, directions and octaves; only the main head blooms.
-- Sound page = 5 family keys (FAM: Bells [Bells, Glass, Mallet], Pluck [Kalimba, Koto], Pads [Pad, Glow, Warm], Piano [E.Piano], Flute); tap again or hold-and-slide to switch inside a family, name shown in dots (showPick/drawPick). Sample is chosen from the Sample page (Use it), not from Sound.
 - FX page: Tape (wow/flutter + saturation + chorus on the master, applyFx), Dark echo (darker, slightly moving echo), Kankyō (about half the scheduled notes via thin(), quieter master).
 - Chimes playground: 7 rods, three unsynced loops of 5/7/11 bars, 75% note chance (CH, chimesSched).
-- Glyph display draws each playground straight onto the dot grid (GDRAW + gBegin/gp/gPaint); blooms become dot rings. Smooth/Pixel still use the normal drawings.
-- Intro: 手毬 drawn in dots from Noto Sans JP (subset), falls and bounces; first tap during it plays te-ma-ri (startIntro/drawIntro/introChime); hints wait until it ends.
+- Glyph display is a 33-column dot grid (GCOLS); each playground is drawn straight onto it (GDRAW + gBegin/gp/gPaint): Drift and Orbit rings, River lines, equal Tiles; box() and tileRect() snap to the grid in round glyph view; blooms become dot rings. Smooth/Pixel still use the normal drawings.
+- Intro: 手毬 drawn in dots from Noto Sans JP (subset), falls and bounces; first tap during it plays te-ma-ri (startIntro/drawIntro/introChime); hints wait until it ends. No mode hint at startup (only a one-time silent-mode tip); hints appear when the user picks a mode.
 - Sounds include Glow (6 detuned saws + sub, low-pass opened by Shimmer, slow attack, long release, max 8 voices: glowVoice) and Warm (triangle + a little square, filtered: warmVoice).
 - Sample page has Photo: loadPhoto() turns a photo into a Garden pattern (bright cells, max 2 per column), a mood (from average colour) and 16 waves (rows of brightness → harmonics); the photo shows in dots for ~4 s (drawPhoto).
+- Sample page: Mic 5s, Camera, Upload, Photo, Saved, Use it. Every sample is saved in IndexedDB (newest 12; Saved shows 6) via libSave/libLoad.
+- Studio (Look → Studio, setStudio): 4 tracks recorded with a ScriptProcessor from comp (+ Input) while the other tracks play from ST.out; Input = getUserMedia line/mic in (FM-1 through an audio interface) with Monitor; Export = WAV mix (wavBlob/saveBlob). Max 90 s per track.
 - Hint messages use the Doto dot font with no background box.
 - Don't copy GPL/AGPL code (AMB-1, Hydra) into this app; ideas only.
 
