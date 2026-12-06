@@ -18,3 +18,6 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 
 ## Testing
 Serve the folder (`python3 -m http.server`) and open it in a phone-sized browser; check the console for errors. After pushing to `main`, GitHub Pages serves it at https://amachadod.github.io/temari/.
+
+## Sounds (Layer page)
+`river.mp3` (Water), `rain.mp3` (Rain), `nature.mp3` (Nature): seamless crossfaded loops, loudness-matched (-21 LUFS), played by `sampleOn()`. Sources and licences: see `sounds/CREDITS.md` in Alberto's local Temari folder; Nature is Freesound #656124 by itsthegoodstuff (licence to confirm before any public release); Rain and Water are likely Pixabay.
