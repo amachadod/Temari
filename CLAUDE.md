@@ -13,7 +13,7 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 - Must fit one phone screen, no scrolling; one-hand feel.
 - Looks: Glyph (default, opens first), Void, Aluminium. Keys use text only, no emoji/symbols on Play and Zen.
 - Square screen only. Screen settings stay as they are unless asked.
-- Layer volume: drag a Layer key up or down (per-layer gain nodes via lb()). Keep it intuitive and uncluttered; everything in scale; no AI-generated audio.
+- Layer volume: drag a Layer key up or down (0–100%, default 60%, gain = vol/100*1.5 via lb()); shown as big dot-matrix digits drawn on the canvas (drawVol), layer name on the LCD, no message bubble. Keep it intuitive and uncluttered; everything in scale; no AI-generated audio.
 - Don't copy GPL/AGPL code (AMB-1, Hydra) into this app; ideas only.
 
 ## Testing
