@@ -126,7 +126,7 @@ body{margin:0;overflow:hidden;background:radial-gradient(80% 60% at 50% 20%,#fbf
   <div class="kbd" id="kbd" aria-label="Keyboard: every key is in the scale"></div>
 </div>
 </div>
-<input type="file" id="fileUp" accept="audio/*,video/*" hidden><input type="file" id="fileCam" accept="video/*" capture="user" hidden>
+<input type="file" id="filePhoto" accept="image/*" hidden><input type="file" id="fileUp" accept="audio/*,video/*" hidden><input type="file" id="fileCam" accept="video/*" capture="user" hidden>
 <button class="zenx" id="zenX" aria-label="Exit full screen">×</button>
 
 <style>
@@ -205,7 +205,7 @@ body[data-look=blueprint]{background:linear-gradient(rgba(58,104,200,.16) 1px,tr
 .device[data-look=blueprint] .knob{background:radial-gradient(circle at 35% 28%,#5a5a5a,#1f1f1f 60%)}.device[data-look=blueprint] .knob::before{background:#f1f1f1}
 
 #modes .k{font-size:8px;letter-spacing:.02em;padding-left:5px}
-#ctx.dense .k{font-size:7.5px;letter-spacing:0;padding-left:4px}
+#ctx.dense .k{font-size:7px;letter-spacing:-.02em;padding-left:3px}
 .lcd{cursor:pointer}
 .zenx,.zenmark{display:none}
 body.zen{background:#000}
@@ -304,6 +304,8 @@ const SOUNDS={
   kalimba:{n:'Kalimba',ratio:1,idx:3.5,att:.002,rel:1.4,md:.12,oct:0},
   koto:{n:'Koto',ratio:3,idx:2.8,att:.001,rel:1.9,md:.06,oct:0},
   shaku:{n:'Flute',ratio:1,idx:.35,att:.18,rel:2.2,md:1,oct:0,breath:true},
+  glow:{n:'Glow',pad:true,att:1.8,rel:6.5,oct:-12},
+  warm:{n:'Warm',soft:true,att:.05,rel:2.6,oct:0},
   yours:{n:'Sample',ratio:1,idx:1,att:.02,rel:3,md:1,oct:0}
 };
 const HINTS={
@@ -366,7 +368,8 @@ function initAudio(){
 function applyMix(){if(!ctx)return;const sp=S.space/100,ec=S.echo/100;wet.gain.value=sp*1.3;dry.gain.value=1-sp*.55;dSend.gain.value=ec*.9;fb.gain.value=Math.min(.75,ec*.75)}
 const hz=m=>440*2**((m-69)/12);
 function voice(m,t,vel,snd){
-  if(!ctx)return;let key=snd||S.sound;if(key==='yours'){if(YS.waves){yourVoice(m,t,vel);return}key='bell'}const s=SOUNDS[key],f=hz(m+s.oct),I=f*s.idx*S.shim/100;
+  if(!ctx)return;let key=snd||S.sound;if(key==='yours'){if(YS.waves){yourVoice(m,t,vel);return}key='bell'}const s=SOUNDS[key],f=hz(m+s.oct);
+  if(s.pad){glowVoice(f,t,vel,s);return}if(s.soft){warmVoice(f,t,vel,s);return}const I=f*s.idx*S.shim/100;
   const car=ctx.createOscillator(),mod=ctx.createOscillator(),mg=ctx.createGain(),g=ctx.createGain();
   car.frequency.value=f;mod.frequency.value=f*s.ratio;
   mg.gain.setValueAtTime(I,t);mg.gain.exponentialRampToValueAtTime(Math.max(I*.03,.5),t+s.att+s.rel*s.md);
@@ -379,6 +382,28 @@ function voice(m,t,vel,snd){
     ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(vel*.12,t+.06);ng.gain.exponentialRampToValueAtTime(.0001,t+s.rel*.8);
     n.connect(bp);bp.connect(ng);ng.connect(bus);n.start(t);n.stop(end);
   }
+}
+/* Glow: the classic ambient pad. 6 detuned saws spread in stereo -> low-pass (Shimmer opens it) -> slow attack, long release. Max 8 at once. */
+const glowV=[];
+function glowVoice(f,t,vel,s){
+  while(glowV.length>=8){const o=glowV.shift();o.kill()}
+  const out=ctx.createGain(),lp=ctx.createBiquadFilter(),end=t+s.att+s.rel+.2,cut=Math.min(7000,f*(1.6+S.shim/100*2.6)),oscs=[];
+  lp.type='lowpass';lp.Q.value=.4;lp.frequency.setValueAtTime(cut*.45,t);lp.frequency.linearRampToValueAtTime(cut,t+s.att*1.3);lp.frequency.exponentialRampToValueAtTime(Math.max(120,cut*.4),end);
+  out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(vel*.075,t+s.att);out.gain.setTargetAtTime(0,t+s.att,s.rel/4);
+  [-14,-8,-3,3,8,14].forEach((dt,i)=>{const o=ctx.createOscillator(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;o.type='sawtooth';o.frequency.value=f;o.detune.value=dt+(Math.random()-.5)*3;
+    if(p){p.pan.value=(i/5*2-1)*.75;o.connect(p);p.connect(lp)}else o.connect(lp);o.start(t);o.stop(end);oscs.push(o)});
+  const sub=ctx.createOscillator(),sg=ctx.createGain();sub.frequency.value=f/2;sg.gain.value=.35;sub.connect(sg);sg.connect(lp);sub.start(t);sub.stop(end);oscs.push(sub);
+  lp.connect(out);out.connect(bus);
+  const v={kill(){const n=ctx.currentTime;out.gain.cancelScheduledValues(n);out.gain.setValueAtTime(out.gain.value,n);out.gain.linearRampToValueAtTime(0,n+.4);oscs.forEach(o=>{try{o.stop(n+.45)}catch(e){}})}};
+  glowV.push(v);setTimeout(()=>{const i=glowV.indexOf(v);if(i>=0)glowV.splice(i,1)},(end-ctx.currentTime)*1000+100);
+}
+/* Warm: soft triangle with a little square for a hollow, retro body, gently filtered */
+function warmVoice(f,t,vel,s){
+  const tri=ctx.createOscillator(),sq=ctx.createOscillator(),sqg=ctx.createGain(),lp=ctx.createBiquadFilter(),g=ctx.createGain(),end=t+s.att+s.rel+.1;
+  tri.type='triangle';sq.type='square';tri.frequency.value=f;sq.frequency.value=f;sq.detune.value=6;sqg.gain.value=.16;
+  lp.type='lowpass';lp.frequency.value=Math.min(6000,f*(1.5+S.shim/100*2));lp.Q.value=.5;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel*.22,t+s.att);g.gain.exponentialRampToValueAtTime(.0001,end);
+  tri.connect(lp);sq.connect(sqg);sqg.connect(lp);lp.connect(g);g.connect(bus);[tri,sq].forEach(o=>{o.start(t);o.stop(end)});
 }
 function hold(m,lvl,att,ratio,idx,dest){
   const t=ctx.currentTime,f=hz(m);
@@ -471,6 +496,42 @@ async function loadYours(arr){
     say(`Your instrument is ready: 16 waves from ${r.secs.toFixed(1)}s of sound. Shimmer morphs through them.`,6000);
     voice(note(2),ctx.currentTime+.05,.5);voice(note(4),ctx.currentTime+.6,.45);voice(note(7),ctx.currentTime+1.2,.4);
   }catch(e){say(e&&e.message==='quiet'?'That was too quiet. Try again closer to the sound.':e&&e.message==='short'?'Too short. Give it at least half a second of sound.':'Could not read that file. Try a voice memo (m4a), mp3 or wav.',6000)}
+}
+/* Photo -> sound: bright spots become Garden notes, colour picks the mood, rows of brightness become 16 waves */
+async function loadPhoto(file){
+  initAudio();say('Looking at your photo…',5000);
+  try{
+    const url=URL.createObjectURL(file),img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const n=64,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),sq=Math.min(img.naturalWidth,img.naturalHeight);
+    g.drawImage(img,(img.naturalWidth-sq)/2,(img.naturalHeight-sq)/2,sq,sq,0,0,n,n);URL.revokeObjectURL(url);
+    const px=g.getImageData(0,0,n,n).data,L=new Float32Array(n*n);let R=0,G=0,B=0;
+    for(let i=0;i<n*n;i++){const r=px[i*4],gg=px[i*4+1],b=px[i*4+2];L[i]=(.2126*r+.7152*gg+.0722*b)/255;R+=r;G+=gg;B+=b}
+    R/=n*n*255;G/=n*n*255;B/=n*n*255;
+    // 1. Garden: 8x8 brightness, top 30% bright cells, at most 2 per column
+    const cell=new Float32Array(64);for(let y=0;y<n;y++)for(let x=0;x<n;x++)cell[(y>>3)*8+(x>>3)]+=L[y*n+x]/64;
+    const thr=[...cell].sort((a,b)=>a-b)[44];garden.fill(false);
+    for(let col=0;col<8;col++){const rows=[0,1,2,3,4,5,6,7].filter(r=>cell[r*8+col]>=thr).sort((a,b)=>cell[b*8+col]-cell[a*8+col]).slice(0,2);rows.forEach(r=>garden[r*8+col]=true)}
+    // 2. Mood from colour
+    const mx=Math.max(R,G,B),mn=Math.min(R,G,B),l=(mx+mn)/2,sat=mx-mn;let h=0;
+    if(sat>.001){h=mx===R?((G-B)/sat)%6:mx===G?(B-R)/sat+2:(R-G)/sat+4;h=(h*60+360)%360}
+    const md=l<.22?'cave':sat<.08?(l>.6?'snow':'mist'):(h<45||h>=330)?(l>.5?'dawn':'kyoto'):h<75?'dusk':h<165?'island':h<255?'ocean':'dream';
+    // 3. Instrument: 16 rows of brightness -> 16 waves (harmonics 1..24, softened)
+    const K=24,coef=[];
+    for(let f=0;f<16;f++){const y=Math.round(f*(n-1)/15),row=[];let mean=0;for(let x=0;x<n;x++){row.push(L[y*n+x]);mean+=L[y*n+x]/n}
+      const Re=[0],Im=[0];let norm=0;
+      for(let k=1;k<=K;k++){let a=0,b=0;for(let x=0;x<n;x++){const v=row[x]-mean;a+=v*Math.cos(2*Math.PI*k*x/n);b+=v*Math.sin(2*Math.PI*k*x/n)}const w=1/Math.pow(k,.8);a*=w;b*=w;Re.push(a);Im.push(b);norm=Math.max(norm,Math.hypot(a,b))}
+      if(norm<1e-4){Re[1]=1;norm=1}
+      coef.push([Re.map(v=>+(v/norm).toFixed(4)),Im.map(v=>+(v/norm).toFixed(4))])}
+    YS.coef=coef;YS.secs=0;YS.buf=null;YS.shapes=shapesFrom(coef);makeWaves();
+    try{localStorage.setItem('temariYours',JSON.stringify({coef,secs:0}))}catch(e){}
+    YS.photo=L;YS.photoUntil=performance.now()+3800;
+    S.sound='yours';if(S.mode!=='garden')setMode('garden');setMood(md);renderModes();renderCtx();save();if(!running)setRunning(true);
+    say(`Your photo is now music: bright spots became notes, its colours chose ${MOODS[md].n}, and its rows became your instrument.`,6500);
+  }catch(e){say('Could not read that photo. Try a JPG or PNG.',5000)}
+}
+function drawPhoto(now){
+  const a=Math.min(1,(YS.photoUntil-now)/900),b=box(),n=64,cs=b.s/n;
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=YS.photo[y*n+x];if(v<.08)continue;cx.fillStyle=`rgba(255,255,255,${(v*a).toFixed(3)})`;cx.fillRect(b.x+x*cs,b.y+y*cs,cs+.4,cs+.4)}
 }
 function yourVoice(m,t,vel){
   const idx=Math.round((S.shim-20)/180*(YS.waves.length-1)),f=hz(m);
@@ -839,6 +900,7 @@ function loop(now){
   for(let i=blooms.length-1;i>=0;i--){const b=blooms[i];b.r+=1.8*dpr*(1+S.shim/300)*b.big;b.a*=.963;cx.strokeStyle=col(b.ci,b.a*.8);cx.lineWidth=2*dpr;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.stroke();glow(b.x,b.y,b.r*.6,b.ci,b.a*.3);if(b.a<.02)blooms.splice(i,1)}
   for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy-=.004*dpr;p.a*=.975;dot(p.x,p.y,p.s,col(p.ci,p.a));if(p.a<.03)parts.splice(i,1)}
   cx.globalCompositeOperation='source-over';
+  if(YS.photo&&now<YS.photoUntil)drawPhoto(now);
   if(now<VOL.until)drawVol();else if(now<PICK.until)drawPick();
   if(S.disp==='pixel')pixelOut();else if(S.disp==='glyph')glyphOut();else out.drawImage(scene,0,0);
   if(rec)$('lcdState').textContent='● '+fmtT((performance.now()-recStart)/1000);
@@ -877,7 +939,7 @@ function renderCtx(){
   let h='';
   if(S.page==='mood')h=MAIN_MOODS.map(k=>keyHTML('mood',k,MOODS[k].n,k===S.mood)).join('')+keyHTML('more','sel',MORE.includes(S.mood)?MOODS[S.mood].n:'More',MORE.includes(S.mood));
   else if(S.page==='sound')h=Object.entries(SOUNDS).map(([k,v])=>keyHTML('sound',k,v.n,k===S.sound)).join('');
-  else if(S.page==='yours')h=keyHTML('ys','mic','Mic 5s',false)+keyHTML('ys','cam','Camera',false)+keyHTML('ys','up','Upload',false)+keyHTML('ys','show','Waves',!!YS.coef)+keyHTML('ys','use','Use it',S.sound==='yours');
+  else if(S.page==='yours')h=keyHTML('ys','mic','Mic 5s',false)+keyHTML('ys','cam','Camera',false)+keyHTML('ys','up','Upload',false)+keyHTML('ys','photo','Photo',false)+keyHTML('ys','show','Waves',!!YS.coef)+keyHTML('ys','use','Use it',S.sound==='yours');
   else if(S.page==='layer')h=Object.entries(AMB).map(([k,v])=>keyHTML('layer',k,v,!!S[k])).join('');
   else if(S.page==='screen')h=[['smooth','Smooth'],['pixel','Pixel'],['glyph','Glyph']].map(([k,v])=>keyHTML('disp',k,v,S.disp===k)).join('');
   else h=Object.entries(LOOKS).map(([k,v])=>keyHTML('look',k,v.n,k===S.look)).join('')+keyHTML('wide','toggle','Keys',S.wide);
@@ -885,6 +947,7 @@ function renderCtx(){
 }
 function setLook(v){S.look=v;dev.dataset.look=v;dev.toggleAttribute('data-gly',v==='glyph'||v==='void'||v==='alu');document.body.dataset.look=v;S.disp=LOOKS[v].d;renderCtx();save()}
 function setMode(m){setRunning(false);releaseTiles();S.mode=m;queue.length=0;blooms.length=0;cx.fillStyle='#0d0b14';cx.fillRect(0,0,W,H);lcd();say(HINTS[m])}
+$('filePhoto').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)loadPhoto(f)});
 ['fileUp','fileCam'].forEach(id=>$(id).addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(f)loadYours(await f.arrayBuffer())}));
 (()=>{
   let dk=null,moved=false;const ctxEl=$('ctx');
@@ -918,6 +981,7 @@ document.querySelector('.panel').addEventListener('click',e=>{
     if(v==='mic')micRecord();
     else if(v==='cam'){$('fileCam').click();say('Record a few seconds of any sound. Only the audio is used.',5000)}
     else if(v==='up')$('fileUp').click();
+    else if(v==='photo'){$('filePhoto').click();say('Take or pick a photo. It becomes notes, a mood and an instrument.',5000)}
     else if(v==='show'){if(YS.coef){YS.showUntil=performance.now()+5000;say('These are the 16 waves made from your sound. Shimmer picks the orange one.',5000)}else say('Nothing yet. Record or upload a sound first.')}
     else if(v==='use'){if(YS.coef){S.sound='yours';say('Playing with your sound.',2000);renderCtx()}else say('Nothing yet. Record or upload a sound first.')}}
   else if(g==='look')setLook(v);
