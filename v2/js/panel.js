@@ -19,7 +19,7 @@ function renderCtx(){
     :keyHTML('ys','mic','Mic 5s',false)+keyHTML('ys','cam','Camera',false)+keyHTML('ys','up','Upload',false)+keyHTML('ys','photo','Photo',false)+keyHTML('ys','saved','Saved',false)+keyHTML('ys','use','Use it',S.sound==='yours');
   else if(S.page==='layer')h=Object.entries(AMB).map(([k,v])=>keyHTML('layer',k,v,!!S[k])).join('');
   else h=Object.entries(LOOKS).map(([k,v])=>keyHTML('look',k,v.n,k===S.look)).join('')+keyHTML('tour','go','Tour',false)+keyHTML('about','go','About',false);
-  if(S.page!=='look'||1)h=keyHTML('close','x','Back',false)+h;
+  if(S.page!=='look'||1)h=keyHTML('close','x',PAGES[S.page],false)+h;
   $('ctx').innerHTML=h;const cx_=$('ctx'),keys=cx_.querySelectorAll('.k').length;cx_.classList.toggle('dense',keys>6);cx_.classList.toggle('grouped',!!cx_.querySelector('.sp'));
 }
 function setLook(v){S.look=v;dev.dataset.look=v;dev.toggleAttribute('data-gly',v==='glyph'||v==='void'||v==='alu');document.body.dataset.look=v;S.disp=LOOKS[v].d;renderCtx();save()}

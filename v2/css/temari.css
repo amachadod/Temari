@@ -272,3 +272,12 @@ body[data-look=alu]{background:radial-gradient(90% 70% at 50% 15%,#fbfbfa,#e7e7e
 .device[data-look=alu] .knob.bk::before{background:#f1f1f1}
 .device[data-look=alu] .knob.or{background:radial-gradient(circle at 38% 30%,#ff6b70,#e0222a 50%,#a8121a);box-shadow:0 0 0 1px #8e1016,0 7px 12px -5px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3)}
 .device[data-look=alu] .knob.or::before{background:#fff}
+
+/* places as quiet labels with an LED, not keys */
+.places{gap:7px 12px;width:150px}
+.places .k.pl,.device.wide .places .k.pl{background:none!important;box-shadow:none!important;border:0!important;height:auto;padding:0 0 0 13px;font-size:9px;letter-spacing:.08em;color:inherit;opacity:.45;position:relative;justify-content:flex-start;text-transform:uppercase}
+.places .k.pl::before{content:'';position:absolute;left:0;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:currentColor;opacity:.35}
+.places .k.pl[aria-pressed=true],.device[data-look=void] .places .k.pl[aria-pressed=true]{background:none!important;color:inherit;opacity:1}
+.places .k.pl[aria-pressed=true]::before{background:#e5322d;opacity:1;box-shadow:0 0 5px #e5322d}
+/* tab-name key that leads back: narrow */
+#ctx .k[data-g=close]{flex:0 0 auto!important;min-width:0;padding-left:9px;padding-right:9px}
