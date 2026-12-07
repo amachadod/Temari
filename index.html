@@ -149,7 +149,13 @@ body{margin:0;overflow:hidden;background:radial-gradient(80% 60% at 50% 20%,#fbf
 .trk .trec{justify-content:center;font-size:10px}
 .tw{width:100%;height:38px;display:block;border-radius:7px;background:#0b0b0c;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
 #stIn{position:relative}#stIn::before{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--lv,0)*100%);background:var(--org);pointer-events:none}
-.trec.has:not(.live){filter:saturate(.75) brightness(.92)}
+.device #studio .k.or.trec{background:#e6787c;color:#fff;box-shadow:0 2px 0 #b9595d,0 5px 9px -3px rgba(0,0,0,.2)}
+.device #studio .k.or.trec.has:not(.live){background:#d9a3a5;box-shadow:0 2px 0 #b07f81,0 5px 9px -3px rgba(0,0,0,.2)}
+.device[data-look=void] #studio .k.or.trec{background:#8a3a3e;box-shadow:0 0 0 1px #9c474b,0 2px 0 #050505}
+.device[data-look=void] #studio .k.or.trec.has:not(.live){background:#5a3133}
+.device[data-look=alu] #studio .k.or.trec{background:linear-gradient(180deg,#ee8d90,#e2777b 60%,#d4686c);box-shadow:0 0 0 1px #c25e62,0 1.5px 0 #a95053,0 5px 8px -4px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.device[data-look=alu] #studio .k.or.trec.has:not(.live){background:linear-gradient(180deg,#e6b7b9,#d9a3a5)}
+.device #studio .k.or.trec.live{background:#d71921}
 .trec.live{background:var(--org);color:#fff;animation:blink 1s infinite}
 .trec.has{font-weight:800}
 /* ---------- Keys: horizontal device with an in-scale keyboard ---------- */
