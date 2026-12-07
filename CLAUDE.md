@@ -43,3 +43,6 @@ Serve the folder (`python3 -m http.server`) and open it in a phone-sized browser
 
 ## v2 (alternative version in /v2)
 `v2/` is a separate copy with the audit fixes (see v2/README.md): places Compose/Toys/Keys/Studio, one row for tabs/options, tour, saved Studio/Compose work, Dots only, look "White", About, code split into css/ and js/. Edit v2 files there; keep the root app unchanged unless Alberto chooses v2.
+
+## Trabajo en paralelo
+Lee `CONTEXTO.md` antes de empezar. Con otro asistente en marcha: rama `claude/...` y pull request (ver su punto 7), y apunta lo hecho en `BITACORA_CLAUDE.md`.
