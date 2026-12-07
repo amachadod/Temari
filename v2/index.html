@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#ecebe8"><title>Temari</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Temari">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Doto:wght@800&family=Archivo+Narrow:wght@700&family=Silkscreen&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E6%89%8B%E6%AF%AC&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/temari.css">
+</head>
+<body>
+<div class="fit" id="fit">
+<div class="device v2" id="device" data-look="glyph" data-gly>
+  <div class="top">
+    <button class="brand" id="brand" aria-label="Temari, tap to change look"><b>temari</b><i>pocket ambient synth</i></button>
+    <div class="places" id="places" role="tablist" aria-label="Places"><button class="k pl" data-place="compose">Compose</button><button class="k pl" data-place="toys">Toys</button><button class="k pl" data-place="keys">Keys</button><button class="k pl" data-place="studio">Studio</button></div>
+  </div>
+
+  <div class="screen">
+    <div class="about" id="about" role="dialog" aria-label="About Temari"><h3>temari</h3><p>A pocket ambient synth. Version 2 (preview).</p><h4>Privacy</h4><p>Temari works on your phone. The microphone, camera and photos are used only when you press Mic, Camera, Photo or Input, and only on this device. Your samples, songs and settings are kept on this phone; nothing is uploaded.</p><h4>Sounds</h4><p>Water: "water relaxing sound" (guillermoanaya, Pixabay). Rain: "lluvia rain" (donrain, Pixabay). Nature: "Nature Ambiance" (itsthegoodstuff, Freesound #656124). All other sounds are made live in code.</p><h4>Fonts</h4><p>Doto, Silkscreen, Inter and Noto Sans JP, under the SIL Open Font License.</p><button class="k gr" id="aboutClose">Close</button></div>
+      <div class="stage" id="stage"><canvas id="cv" aria-label="Playground screen"></canvas><div class="msg" id="msg" role="status" aria-live="polite"></div></div>
+    <i class="screw s1"></i><i class="screw s2"></i><i class="screw s3"></i><i class="screw s4"></i><i class="redsq"></i>
+    <div class="lcd" id="lcd" title="Tap for a tip"><span id="lcdMode">GARDEN</span><span id="lcdBpm">070<small>BPM</small></span><span id="lcdState">■ STOP</span></div>
+  </div>
+
+  <div class="panel">
+    <div class="keys" id="modes"></div>
+    <div class="knobs">
+      <div><p class="lab">Reverb</p><div class="knob" data-k="space" role="slider" tabindex="0" aria-label="Reverb"></div><div class="kv" id="space-v"></div></div>
+      <div><p class="lab">Echo</p><div class="knob" data-k="echo" role="slider" tabindex="0" aria-label="Echo"></div><div class="kv" id="echo-v"></div></div>
+      <div><p class="lab">Shimmer</p><div class="knob bk" data-k="shim" role="slider" tabindex="0" aria-label="Shimmer"></div><div class="kv" id="shim-v"></div></div>
+      <div><p class="lab">Speed</p><div class="knob or" data-k="speed" role="slider" tabindex="0" aria-label="Speed"></div><div class="kv" id="speed-v"></div></div>
+      <div class="kvol"><p class="lab">Volume</p><div class="knob" data-k="mvol" role="slider" tabindex="0" aria-label="Volume"></div><div class="kv" id="mvol-v"></div></div>
+    </div>
+    <div class="keys tabs" id="pages"></div>
+    <div class="keys" id="ctx"></div>
+    <div id="studio" aria-label="Studio: four tracks">
+      <div class="trk"><button class="k nol or trec" data-t="0">Rec 1</button><canvas class="tw" data-t="0"></canvas><button class="k tmute" data-t="0">Mute</button></div>
+      <div class="trk"><button class="k nol or trec" data-t="1">Rec 2</button><canvas class="tw" data-t="1"></canvas><button class="k tmute" data-t="1">Mute</button></div>
+      <div class="trk"><button class="k nol or trec" data-t="2">Rec 3</button><canvas class="tw" data-t="2"></canvas><button class="k tmute" data-t="2">Mute</button></div>
+      <div class="trk"><button class="k nol or trec" data-t="3">Rec 4</button><canvas class="tw" data-t="3"></canvas><button class="k tmute" data-t="3">Mute</button></div>
+      <div class="keys"><button class="k" id="stIn">Input</button><button class="k" id="stMon">Monitor</button><button class="k nol" id="stPlay">Play all</button><button class="k nol" id="stExp">Export</button><button class="k nol gr" id="stBack">Back</button></div>
+    </div>
+    <div id="compose" aria-label="Compose: make a piece in three taps">
+      <button class="k cpf" id="cpFeel"><small>Feeling</small><b>Calm</b></button><button class="k cpf" id="cpPace"><small>Pace</small><b>Slow</b></button>
+      <button class="k cpk" data-l="0"><small>Ground</small><b>Glow</b></button><button class="k cpk" data-l="1"><small>Melody</small><b>Bells</b></button>
+      <button class="k cpk" data-l="2"><small>Sparkle</small><b>Glass</b></button><button class="k cpk" data-l="3"><small>Breeze</small><b>Flute</b></button>
+      <div class="keys cpbar"><button class="k big dk nol" id="cpPlay">Play</button><button class="k big nol" id="cpShuf">Surprise</button><button class="k big or nol" id="cpRec">Rec</button><button class="k big nol gr" id="cpBack">Back</button></div>
+    </div>
+    <div class="keys" id="transport">
+      <button class="k big dk nol" id="play">Play</button>
+      <button class="k big or nol" id="rec">● Rec</button>
+      <button class="k big nol" id="rand">Surprise</button>
+      <button class="k big nol" id="clear">Clear</button>
+      <button class="k big nol" id="zenBtn" aria-label="Full screen glyph mode">Zen</button>
+    </div>
+  </div>
+  <div class="kbd" id="kbd" aria-label="Keyboard: every key is in the scale"></div>
+</div>
+</div>
+<input type="file" id="filePhoto" accept="image/*" hidden><input type="file" id="fileUp" accept="audio/*,video/*" hidden><input type="file" id="fileCam" accept="video/*" capture="user" hidden>
+<button class="zenx" id="zenX" aria-label="Exit full screen">×</button>
+
+
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/playgrounds.js"></script>
+<script src="js/screen.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/compose.js"></script>
+<script src="js/keys.js"></script>
+<script src="js/record-midi.js"></script>
+</body>
+</html>

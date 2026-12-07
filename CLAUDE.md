@@ -40,3 +40,6 @@ Serve the folder (`python3 -m http.server`) and open it in a phone-sized browser
 
 ## Sounds (Layer page)
 `river.mp3` (Water), `rain.mp3` (Rain), `nature.mp3` (Nature): seamless crossfaded loops, loudness-matched (-21 LUFS), played by `sampleOn()`. Sources and licences: see `sounds/CREDITS.md` in Alberto's local Temari folder; Nature is Freesound #656124 by itsthegoodstuff (licence to confirm before any public release); Rain and Water are likely Pixabay.
+
+## v2 (alternative version in /v2)
+`v2/` is a separate copy with the audit fixes (see v2/README.md): places Compose/Toys/Keys/Studio, one row for tabs/options, tour, saved Studio/Compose work, Dots only, look "White", About, code split into css/ and js/. Edit v2 files there; keep the root app unchanged unless Alberto chooses v2.
