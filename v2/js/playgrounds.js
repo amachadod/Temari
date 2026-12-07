@@ -8,6 +8,7 @@ function sched(){
   if(CP.on&&ctx)cpSched();
   if(running&&ctx&&S.mode==='drift'){driftSched();return}
   if(running&&ctx&&S.mode==='chimes'){chimesSched();return}
+  if(running&&ctx&&S.mode==='wind'){windSched();return}
   if(running&&ctx&&S.mode==='garden'){
     const tl=stepLen()/2;if(nextT<ctx.currentTime-.25)nextT=ctx.currentTime+.05;
     while(nextT<ctx.currentTime+.12){
@@ -276,4 +277,30 @@ function drawChimes(now){const g=chGeo();cx.lineCap='round';
     cx.strokeStyle=col(k,.35+.6*h);cx.lineWidth=(4+2*h)*dpr;cx.beginPath();cx.moveTo(g.x(k),g.bar);cx.lineTo(g.x(k)+sw,g.bar+g.len(k));cx.stroke();
     if(h>0)glow(g.x(k)+sw,g.bar+g.len(k),24*dpr,k,.4*h)}
   cx.lineCap='butt'}
-const MODES={chimes:{tap:chimesTap,drag:chimesDrag,up:()=>{CH.lastX=null},draw:drawChimes,fade:.2},drift:{tap:driftTap,draw:drawDrift,fade:.14},ink:{tap:inkTap,drag:inkDrag,up:inkUp,draw:drawInk,fade:.18},garden:{tap:gardenTap,drag:gardenDrag,draw:drawGarden,fade:.16},orbit:{tap:orbitTap,drag:orbitDrag,draw:drawOrbit,fade:.2},river:{tap:riverTap,drag:riverDrag,draw:drawRiver,fade:.2},tiles:{tap:tilesTap,drag:tilesDrag,draw:drawTiles,fade:.14},breathe:{tap:()=>{touched=true;setRunning(!running)},draw:drawBreathe,fade:.12}};
+/* Wind: an endless melody from 1/f (pink) noise, like wind or a stream. Voss-McCartney dice change every 1, 2, 4, 8, 16 steps,
+   so notes mostly stay near and sometimes leap. A slower pink 'gust' sets how many notes and how loud. Touch steers it. */
+const WD={d:[.5,.5,.5,.5,.5],gd:[.5,.5,.5,.5],k:0,g:.4,gt:null,dir:0,t0:0,last:6,leaves:[],tl:0};
+function windSched(){const st=60/S.speed/2,now=ctx.currentTime;if(!WD.t0||WD.t0<now-.25)WD.t0=now+.05;
+  while(WD.t0<now+.15){const t=WD.t0;WD.k++;
+    for(let i=0;i<5;i++)if(WD.k%(1<<i)===0)WD.d[i]=Math.random();
+    for(let i=0;i<4;i++)if(WD.k%(4<<i)===0)WD.gd[i]=Math.random();
+    const nat=WD.gd.reduce((a,b)=>a+b)/4,tg=WD.gt!=null?WD.gt:nat;WD.g+=(tg-WD.g)*.12;
+    if(Math.random()<.1+.5*WD.g&&thin()){const p=WD.d.reduce((a,b)=>a+b)/5;let i=Math.round(1+p*10+WD.dir*3);
+      if(Math.abs(i-WD.last)>4&&Math.random()<.65)i=WD.last+Math.sign(i-WD.last)*2;WD.last=i;
+      voice(note(i),t,.16+.32*WD.g*(.5+Math.random()*.5));queue.push({t,y:'w',i})}
+    if(WD.k%32===0&&Math.random()<.7){voice(note(Math.random()<.7?0:4)-12,t,.2);queue.push({t,y:'w',i:-1})}
+    WD.t0+=st*(Math.random()<.18?1.5:1)}}
+const wdGeo=()=>{const b=box();return{b,base:b.y+b.s*.9,x:k=>b.x+b.s*(.16+.68*k/10),len:k=>b.s*(.22+.12*Math.sin(k*2.3)+.06*(k%3))}};
+function wdBend(k,now){return(.12+.55*WD.g)*(WD.dir<-.15?-1:1)*(1+.35*Math.sin(now/650+k*.9))}
+function wdLeaf(i,now){const g=wdGeo(),y=i<0?g.base-g.b.s*.04:g.base-g.b.s*(.12+Math.min(1,Math.max(0,i/12))*.6),x=g.b.x+g.b.s*(WD.dir<-.15?.85:.15)+Math.random()*g.b.s*.1*(WD.dir<-.15?-1:1);
+  WD.leaves.push({x,y,h:now,big:i<0});if(WD.leaves.length>24)WD.leaves.shift();bloom(x,y,i<0?0:((i%8)+8)%8,i<0?1.1:.6)}
+function wdStep(now){const dt=Math.min(.05,(now-(WD.tl||now))/1000);WD.tl=now;const g=wdGeo(),sp=g.b.s*(.04+.22*WD.g)*(WD.dir<-.15?-1:1);
+  WD.leaves.forEach(l=>{l.x+=sp*dt;l.y+=Math.sin(now/400+l.h)*g.b.s*.0015});WD.leaves=WD.leaves.filter(l=>l.x>g.b.x-10&&l.x<g.b.x+g.b.s+10&&now-l.h<9000)}
+function windTouch(x,y){const b=box();WD.dir=Math.max(-1,Math.min(1,((x-b.x)/b.s-.5)*2));WD.gt=Math.max(0,Math.min(1,1-(y-b.y)/b.s))}
+function windTap(x,y){initAudio();touched=true;windTouch(x,y);if(!running)setRunning(true);
+  if(ctx){const t=ctx.currentTime+.01,i0=Math.round(3+WD.dir*3+WD.gt*4);for(let j=0;j<3;j++){voice(note(i0+j*2),t+j*.12,.22+.12*WD.gt);queue.push({t:t+j*.12,y:'w',i:i0+j*2})}}}
+function drawWind(now){wdStep(now);const g=wdGeo();cx.lineCap='round';
+  for(let k=0;k<11;k++){const L=g.len(k),bd=wdBend(k,now),x0=g.x(k);cx.strokeStyle=col(k,.45);cx.lineWidth=3*dpr;cx.beginPath();cx.moveTo(x0,g.base);
+    cx.quadraticCurveTo(x0+bd*L*.2,g.base-L*.6,x0+bd*L*.7,g.base-L*Math.cos(bd*.8));cx.stroke()}
+  WD.leaves.forEach((l,i)=>{const a=Math.max(0,1-(now-l.h)/9000);glow(l.x,l.y,(l.big?30:16)*dpr,i,.5*a)});cx.lineCap='butt'}
+const MODES={chimes:{tap:chimesTap,drag:chimesDrag,up:()=>{CH.lastX=null},draw:drawChimes,fade:.2},drift:{tap:driftTap,draw:drawDrift,fade:.14},ink:{tap:inkTap,drag:inkDrag,up:inkUp,draw:drawInk,fade:.18},garden:{tap:gardenTap,drag:gardenDrag,draw:drawGarden,fade:.16},orbit:{tap:orbitTap,drag:orbitDrag,draw:drawOrbit,fade:.2},river:{tap:riverTap,drag:riverDrag,draw:drawRiver,fade:.2},tiles:{tap:tilesTap,drag:tilesDrag,draw:drawTiles,fade:.14},wind:{tap:windTap,drag:windTouch,up:()=>{WD.gt=null},draw:drawWind,fade:.16},breathe:{tap:()=>{touched=true;setRunning(!running)},draw:drawBreathe,fade:.12}};

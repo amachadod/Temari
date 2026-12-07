@@ -33,6 +33,10 @@ const GDRAW={
       for(let v=0;v<n;v++)for(let u=0;u<n;u++){const edge=u===0||v===0||u===n-1||v===n-1;if(on)gp(x+(u+.5)*gcx,y+(v+.5)*gcy,edge?1:.62+.3*br);else if(edge)gp(x+(u+.5)*gcx,y+(v+.5)*gcy,GD)}}},
   compose(now){const o=orb();gp(o.x,o.y,CP.on?.9:GM_);CP.hit=CP.hit||[];
     for(let l=0;l<4;l++){if(cpName(l)==='Off')continue;const h=Math.max(0,1-(now-(CP.hit[l]||0))/700);gcirc(o.x,o.y,o.R*cpR(l),Math.min(1,(CP.on?GD:GD*.9)+h*.45),l===0?.45:1.3)}},
+  wind(now){wdStep(now);const g=wdGeo();
+    for(let k=0;k<11;k++){const L=g.len(k),bd=wdBend(k,now),x0=g.x(k),n=4;let px=x0,py=g.base;
+      for(let s=1;s<=n;s++){const f=s/n,nx=x0+bd*L*.7*f*f,ny=g.base-L*f*Math.cos(bd*.8*f);gline(px,py,nx,ny,s===n?GM_:GD);px=nx;py=ny}}
+    WD.leaves.forEach(l=>{const a=Math.max(0,1-(now-l.h)/9000);gp(l.x,l.y,Math.max(GD,a));if(l.big)gp(l.x+gcx,l.y,a*.8)})},
   chimes(now){const g=chGeo();gline(g.b.x+g.b.s*.04,g.bar,g.b.x+g.b.s*.96,g.bar,GM_);
     for(let k=0;k<7;k++){const h=Math.max(0,1-(now-CH.h[k])/900),sw=Math.sin(now/140+k)*CH.sw[k]*gcx*1.2;gline(g.x(k),g.bar+gcy,g.x(k)+sw,g.bar+g.len(k),Math.min(1,GD+h*.7));if(h>0)gp(g.x(k)+sw,g.bar+g.len(k),1)}}
 };
@@ -110,6 +114,7 @@ function loop(now){
     if(q.y==='col'){curCol=q.c;colT=q.t;colDur=q.d}
     else if(q.y==='gh')ghCol[q.h]=q.c;
     else if(q.y==='cp'){const o=orb(),a=Math.random()*Math.PI*2,r=o.R*cpR(q.l);bloom(o.x+Math.cos(a)*r,o.y+Math.sin(a)*r,q.l*2,q.l?.7:1.3);CP.hit=CP.hit||[];CP.hit[q.l]=now;const kb=document.querySelector(`.cpk[data-l="${q.l}"]`);if(kb){kb.setAttribute('aria-pressed','true');setTimeout(()=>kb.setAttribute('aria-pressed','false'),180)}}
+    else if(q.y==='w'&&S.mode==='wind')wdLeaf(q.i,now);
     else if(q.y==='ch'&&S.mode==='chimes'){CH.h[q.r]=now;CH.sw[q.r]=Math.max(CH.sw[q.r],.7);const g=chGeo();bloom(g.x(q.r),g.bar+g.len(q.r),q.r,.7)}
     else if(q.y==='g'&&S.mode==='garden'){if(!q.h)bloom(...gardenXY(q.r,q.c),q.r,.8);hitT[q.r*8+q.c]=now}
     else if(q.y==='o'&&S.mode==='orbit'){bloom(...planetXY(q.p),q.p.k);q.p.h=now}

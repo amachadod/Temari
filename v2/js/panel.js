@@ -104,7 +104,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&zen)setZen(false)});
   el.addEventListener('click',e=>{if(moved){moved=false;return}say(HINTS[S.mode]+' Drag this display up or down for volume.',6000)})})();
 $('clear').addEventListener('click',()=>{
   if(recState==='ready'){recState='idle';lastBlob=null;$('rec').textContent='● Rec';$('rec').classList.remove('live');lcd();say('Clip discarded');return}
-  if(S.mode==='drift'){DR.loops.forEach(L=>L.muted=true);say('All loops muted. Tap rings to bring them back.')}else if(S.mode==='ink')INK.trail.length=0;else if(S.mode==='garden')garden.fill(false);else if(S.mode==='chimes'){CH.loops.forEach(L=>L.ev.length=0);say('Chimes silent. Surprise or tap the bar for new loops.')}else if(S.mode==='orbit')planets.length=0;else if(S.mode==='river')petals.length=0;else if(S.mode==='tiles')releaseTiles();else setRunning(false);
+  if(S.mode==='drift'){DR.loops.forEach(L=>L.muted=true);say('All loops muted. Tap rings to bring them back.')}else if(S.mode==='ink')INK.trail.length=0;else if(S.mode==='garden')garden.fill(false);else if(S.mode==='wind'){WD.gt=null;WD.g=.15;WD.leaves.length=0;say('Calm',1500)}else if(S.mode==='chimes'){CH.loops.forEach(L=>L.ev.length=0);say('Chimes silent. Surprise or tap the bar for new loops.')}else if(S.mode==='orbit')planets.length=0;else if(S.mode==='river')petals.length=0;else if(S.mode==='tiles')releaseTiles();else setRunning(false);
   save();
 });
 $('rand').addEventListener('click',()=>{
@@ -116,6 +116,7 @@ $('rand').addEventListener('click',()=>{
   else if(S.mode==='river'){for(let k=0;k<6;k++)riverTap(Math.random()*W*.6,H*(.1+.8*Math.random()))}
   else if(S.mode==='tiles'){releaseTiles();const a=Math.floor(Math.random()*16);tileOn(a);tileOn((a+5+Math.floor(Math.random()*8))%16)}
   else if(S.mode==='chimes'){newChimes();say('New chimes',1500)}
+  else if(S.mode==='wind'){WD.d=WD.d.map(Math.random);WD.dir=Math.random()-.5;WD.last=Math.round(2+Math.random()*8);say('New wind',1500)}
   else{const ks=Object.keys(MOODS);setMood(ks[(ks.indexOf(S.mood)+1)%ks.length],true)}
   if(!running&&!['tiles','breathe','ink'].includes(S.mode))setRunning(true);
   save();

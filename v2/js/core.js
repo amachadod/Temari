@@ -34,9 +34,10 @@ const HINTS={
   river:'Drop petals in the water. They chime on the lines.',
   tiles:'Hold up to three squares for soft chords.',
   chimes:'Wind chimes. Brush the rods. Tap the bar: new loops.',
+  wind:'Endless wind melody. Touch to steer: left low, right high, up stronger.',
   breathe:'Follow the circle: in 4, hold 2, out 6.'
 };
-const NAMES={garden:'Garden',orbit:'Orbit',drift:'Drift',ink:'Ink',river:'River',tiles:'Tiles',chimes:'Chimes'};
+const NAMES={garden:'Garden',orbit:'Orbit',drift:'Drift',ink:'Ink',river:'River',tiles:'Tiles',chimes:'Chimes',wind:'Wind'};
 const PAGES={mood:'Mood',sound:'Sound',layer:'Layer',fx:'FX',yours:'Sample',look:'Look'};
 const LOOKS={glyph:{n:'White',d:'glyph'},void:{n:'Void',d:'glyph'},alu:{n:'Aluminium',d:'glyph'}};
 const KN={space:[0,100],echo:[0,100],shim:[20,200],speed:[40,120],mvol:[0,100]};
