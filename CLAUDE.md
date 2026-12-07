@@ -11,6 +11,9 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 
 ## Rules from Alberto
 - Must fit one phone screen, no scrolling; one-hand feel.
+- Modes in this order, and the app always opens in Garden: Garden, Orbit, Drift, Ink, River, Tiles, Chimes. No text at startup.
+- Master volume: drag the LCD up/down (S.mvol, dot digits); in Keys there is a 5th Volume knob (.kvol).
+- Each FM sound has its own character via SOUNDS fields: rv (reverb amount), lp (filter), bend, click (strike noise), chorus, trem, tine. Change sounds gently; Alberto likes them.
 - Looks: Glyph (default, opens first), Void, Aluminium. Keys use text only, no emoji/symbols on Play and Zen.
 - Square screen only. Screen settings stay as they are unless asked.
 - Layer volume: drag a Layer key up or down (0–100%, default 60%, gain = vol/100*1.5 via lb()); shown as big dot-matrix digits drawn on the canvas (drawVol), layer name on the LCD, no message bubble. Keep it intuitive and uncluttered; everything in scale; no AI-generated audio.
@@ -21,11 +24,11 @@ The full living notes (ideas, decisions, next steps, the big brother app **Kemar
 - FX page: Tape (wow/flutter + saturation + chorus on the master, applyFx), Dark echo (darker, slightly moving echo), Kankyō (about half the scheduled notes via thin(), quieter master).
 - Chimes playground: 7 rods, three unsynced loops of 5/7/11 bars, 75% note chance (CH, chimesSched).
 - Glyph display is a 33-column dot grid (GCOLS); each playground is drawn straight onto it (GDRAW + gBegin/gp/gPaint): Drift and Orbit rings, River lines, equal Tiles; box() and tileRect() snap to the grid in round glyph view; blooms become dot rings. Smooth/Pixel still use the normal drawings.
-- Intro: 手毬 drawn in dots from Noto Sans JP (subset), falls and bounces; first tap during it plays te-ma-ri (startIntro/drawIntro/introChime); hints wait until it ends. No mode hint at startup (only a one-time silent-mode tip); hints appear when the user picks a mode.
+- Intro: 手毬 drawn in dots from Noto Sans JP (subset), falls and bounces; first tap during it plays te-ma-ri (startIntro/drawIntro/introChime); hints wait until it ends. No text at startup; hints appear when the user picks a mode.
 - Sounds include Glow (6 detuned saws + sub, low-pass opened by Shimmer, slow attack, long release, max 8 voices: glowVoice) and Warm (triangle + a little square, filtered: warmVoice).
 - Sample page has Photo: loadPhoto() turns a photo into a Garden pattern (bright cells, max 2 per column), a mood (from average colour) and 16 waves (rows of brightness → harmonics); the photo shows in dots for ~4 s (drawPhoto).
-- Sample page: Mic 5s, Camera, Upload, Photo, Saved, Use it. Every sample is saved in IndexedDB (newest 12; Saved shows 6) via libSave/libLoad.
-- Studio (Look → Studio, setStudio): 4 tracks recorded with a ScriptProcessor from comp (+ Input) while the other tracks play from ST.out; Input = getUserMedia line/mic in (FM-1 through an audio interface) with Monitor; Export = WAV mix (wavBlob/saveBlob). Max 90 s per track.
+- Sample page: Mic 5s, Camera, Upload, Photo, Saved, Use it. Every sample is saved in IndexedDB with no limit (storage.persist requested) via libSave/libLoad/libDel; Saved = gallery, 4 per page + page key, tap to use, hold twice to delete.
+- Studio (Look → Studio, setStudio): 4 tracks recorded with a ScriptProcessor from comp (+ Input) while the other tracks play from ST.out; Input = getUserMedia line/mic in (FM-1 through an audio interface) with Monitor; Track keys read Rec n / Stop / Redo n; 3-2-1 count-in in dot digits; hold a track key to clear it; Export = WAV mix via the iPhone share sheet when available (shareOrSave), else download. Max 90 s per track.
 - Hint messages use the Doto dot font with no background box.
 - Don't copy GPL/AGPL code (AMB-1, Hydra) into this app; ideas only.
 
