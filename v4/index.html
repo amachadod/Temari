@@ -104,8 +104,8 @@ function init(){if(ac){if(ac.state!=='running')ac.resume();return}
  M.out=G();const cp=ac.createDynamicsCompressor();cp.threshold.value=-14;cp.ratio.value=3;M.out.connect(cp);cp.connect(ac.destination);
  M.dry=G();M.wob=ac.createDelay(.05);M.wob.delayTime.value=.008;const lfo=ac.createOscillator();M.wobG=G();M.wobG.gain.value=0;lfo.frequency.value=.45;lfo.connect(M.wobG);M.wobG.connect(M.wob.delayTime);lfo.start();
  M.sh=ac.createWaveShaper();M.lp=ac.createBiquadFilter();M.lp.type='lowpass';M.dry.connect(M.wob);M.wob.connect(M.sh);M.sh.connect(M.lp);M.lp.connect(M.out);
- M.send=G();M.rv=ac.createConvolver();M.rv.buffer=ir(4.5,.02);M.dry.connect(M.send);M.send.connect(M.rv);M.rv.connect(M.lp);
- M.send2=G();M.send2.gain.value=0;M.rv2=ac.createConvolver();M.rv2.buffer=ir(11,.09);M.dry.connect(M.send2);M.send2.connect(M.rv2);M.rv2.connect(M.lp);M.shim=G();M.shim.connect(M.rv2);M.shim.connect(M.rv);
+ M.send=G();M.rv=ac.createConvolver();M.rv.buffer=ir(4.5,.02);M.dry.connect(M.send);M.send.connect(M.rv);const w1=G();w1.gain.value=.6;M.rv.connect(w1);w1.connect(M.lp);
+ M.send2=G();M.send2.gain.value=0;M.rv2=ac.createConvolver();M.rv2.buffer=ir(11,.09);M.dry.connect(M.send2);M.send2.connect(M.rv2);const w2=G();w2.gain.value=.5;M.rv2.connect(w2);w2.connect(M.lp);M.shim=G();M.shim.connect(M.rv2);M.shim.connect(M.rv);
  M.hiss=G();M.hiss.gain.value=0;{const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;const ns=ac.createBufferSource(),hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=3000;ns.buffer=nb;ns.loop=true;ns.connect(hp);hp.connect(M.hiss);M.hiss.connect(M.out);ns.start()}
  M.pad=ac.createBiquadFilter();M.pad.type='lowpass';M.pad.frequency.value=900;M.pad.connect(M.dry);
  M.ph=G();M.ph.connect(M.dry);M.mic=G();M.mic.gain.value=0;
@@ -121,7 +121,7 @@ function init(){if(ac){if(ac.state!=='running')ac.resume();return}
  applyFx();setInterval(tick,40);if(CI>=0){const c=CI;CI=-1;setChord(c)}if(DR){DR=false;toggleDrone()}ui()}
 function click(){init();navigator.vibrate&&navigator.vibrate(6)}
 function applyFx(){if(!ac)return;const a=K.amt,t=ac.currentTime;
- M.send.gain.setTargetAtTime(.28,t,.1);M.send2.gain.setTargetAtTime((FX.has('space')?a*.85:0)+(FX.has('shimmer')?a*.25:0),t,.15);
+ M.send.gain.setTargetAtTime(.28,t,.1);M.send2.gain.setTargetAtTime((FX.has('space')?a*.5:0)+(FX.has('shimmer')?a*.2:0),t,.15);
  M.wobG.gain.setTargetAtTime(FX.has('lofi')?a*.0011:0,t,.1);M.sh.curve=FX.has('lofi')?curve(1+a*1.4):null;M.hiss.gain.setTargetAtTime(FX.has('lofi')?a*.006:0,t,.1);
  M.lp.frequency.setTargetAtTime(Math.min(400*40**K.tone,FX.has('lofi')?11000-a*6000:20000),t,.05)}
 function bell(m,t,g,dest,ratio=2,br=1){const f=mtof(m),o=ac.createOscillator(),mo=ac.createOscillator(),mg=ac.createGain(),v=ac.createGain();o.frequency.value=f;mo.frequency.value=f*ratio;
@@ -134,18 +134,18 @@ function voice(m,t,g,dest){const s=SOUNDS[SND];
   const o=[-8,8].map(d=>{const x=ac.createOscillator();x.type='sawtooth';x.frequency.value=mtof(m);x.detune.value=d;x.connect(lp);x.start(t);return x});
   lp.connect(v);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g*.4,t+.25);v.connect(dest);return r=>{v.gain.cancelScheduledValues(r);v.gain.setTargetAtTime(0,r,.5);o.forEach(x=>x.stop(r+4))}}
  bell(m,t,g,dest,s==='glass'?3.01:2,s==='glass'?.55:1);return()=>{}}
-function play(m){init();const t=ac.currentTime+.005,rel=voice(m,t,.26,M.ph);
- if(FX.has('shimmer'))[12,19,24].forEach((d,i)=>halo(m+d,t,.11*K.amt/(i+1)));return rel}
+function play(m){init();const t=ac.currentTime+.005,rel=voice(m,t,.42,M.ph);
+ if(FX.has('shimmer'))[12,19,24].forEach((d,i)=>halo(m+d,t,.05*K.amt/(i+1)));return rel}
 function halo(m,t,g){const o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=mtof(m);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+.35);v.gain.exponentialRampToValueAtTime(.0003,t+4);o.connect(v);v.connect(M.shim);o.start(t);o.stop(t+4.1)}
 function setChord(i){init();const t=ac.currentTime;PAD.forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.9);v.o.forEach(o=>o.stop(t+5))});PAD=[];
  if(i===CI||i<0){CI=-1;droneTune();saveS();return ui()}CI=i;
- chordNotes(CHN[i][1]).forEach((m,j)=>{const g=ac.createGain();g.gain.value=0;g.gain.setTargetAtTime(.05,t,.7);
+ chordNotes(CHN[i][1]).forEach((m,j)=>{const g=ac.createGain();g.gain.value=0;g.gain.setTargetAtTime(.035,t,.7);
   const o=['triangle','sine'].map((ty,k)=>{const x=ac.createOscillator();x.type=ty;x.frequency.value=mtof(m);x.detune.value=(k?-1:1)*(4+j*2);x.connect(g);x.start(t);return x});g.connect(M.pad);PAD.push({g,o})});
  droneTune();bloom(20,20,CHN[i][3],1);saveS();ui()}
 const droneRoot=()=>(CI>=0?sn(CHN[CI][1]):MOODS[MO][1])-12;
 function toggleDrone(){init();const t=ac.currentTime;
  if(DRV){DRV.g.gain.setTargetAtTime(0,t,.8);DRV.o.forEach(o=>o.stop(t+5));DRV=null;DR=false}
- else{const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;g.gain.value=0;g.gain.setTargetAtTime(.09,t,1.2);
+ else{const g=ac.createGain(),lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=320;g.gain.value=0;g.gain.setTargetAtTime(.06,t,1.2);
   const f=mtof(droneRoot()),o=[['sawtooth',1,-6],['sawtooth',1,6],['sine',.5,0],['sine',2,3]].map(([ty,mu,d])=>{const x=ac.createOscillator();x.type=ty;x.frequency.value=f*mu;x.detune.value=d;x.connect(lp);x.start(t);return x});
   lp.connect(g);g.connect(M.dry);DRV={g,o,lp};DR=true}saveS();ui()}
 function droneTune(){if(!DRV)return;const f=mtof(droneRoot()),t=ac.currentTime;DRV.o.forEach((x,i)=>x.frequency.setTargetAtTime(f*[1,1,.5,2][i],t,.4))}
@@ -156,13 +156,13 @@ function grain(b,t,d,g,dest,rates,k){const s=ac.createBufferSource();s.buffer=b;
 function tick(){const now=ac.currentTime,ah=now+.15;if(CAP&&now-CAP.t>9)capStop();
  L.forEach((l,i)=>{if(!l.b)return;const d=l.dis,k=LC[i][1];
   if(l.next<ah){if(d<.96){const t=Math.max(l.next,now),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=l.b;f.type='lowpass';
-    const e=l.gen*Math.min(1,d*2);f.frequency.value=Math.max(450,14000*.75**e);g.gain.value=(1-d)*Math.max(.3,.85**e)*.85;s.connect(f);f.connect(g);g.connect(M.dry);s.start(t);l.gen++;
+    const e=l.gen*Math.min(1,d*2);f.frequency.value=Math.max(450,14000*.75**e);g.gain.value=(1-d)*Math.max(.3,.85**e)*.7;s.connect(f);f.connect(g);g.connect(M.dry);s.start(t);l.gen++;
     l.next=t+l.b.duration+d*(.3+Math.random()*.9);bloom(20,20,k,.6)}else l.next=ah}
-  const c=d>.5?(d-.5)*2:0,rate=c*c*16;while(l.gt<ah){if(rate>.6)grain(l.b,Math.max(l.gt,now),Math.min(1.6,d*1.5),.3*c,M.dry,[1,1,1,2],k);l.gt+=rate>.6?(.5+Math.random())/rate:.1}});
+  const c=d>.5?(d-.5)*2:0,rate=c*c*16;while(l.gt<ah){if(rate>.6)grain(l.b,Math.max(l.gt,now),Math.min(1.6,d*1.5),.22*c,M.dry,[1,1,1,2],k);l.gt+=rate>.6?(.5+Math.random())/rate:.1}});
  if(FX.has('grain')){if(!GT||now-GT.t>.6){const b=shape(grab(R1,1.6),.5);GT=b?{b,t:now,gt:GT?GT.gt:now}:null}
-  if(GT)while(GT.gt<ah){grain(GT.b,Math.max(GT.gt,now),.35,.16*K.amt,M.dry,[1,1,2,.5],2);GT.gt+=1/(3+K.amt*14)*(.5+Math.random())}}else GT=null;
+  if(GT)while(GT.gt<ah){grain(GT.b,Math.max(GT.gt,now),.35,.08*K.amt,M.dry,[1,1,2,.5],2);GT.gt+=1/(3+K.amt*14)*(.5+Math.random())}}else GT=null;
  if(FZ)while(FZ.gt<ah){const t=Math.max(FZ.gt,now),d=.8,s=ac.createBufferSource(),e=ac.createGain(),pn=ac.createStereoPanner(),off=cl(FZ.pos+(Math.random()-.5)*.3,0,Math.max(0,FZ.b.duration-d));
-  s.buffer=FZ.b;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.16,t+d/2);e.gain.linearRampToValueAtTime(0,t+d);pn.pan.value=Math.random()*.8-.4;s.connect(e);e.connect(pn);pn.connect(FZ.g);s.start(t,off,d);FZ.gt+=.16}
+  s.buffer=FZ.b;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(.1,t+d/2);e.gain.linearRampToValueAtTime(0,t+d);pn.pan.value=Math.random()*.8-.4;s.connect(e);e.connect(pn);pn.connect(FZ.g);s.start(t,off,d);FZ.gt+=.16}
  const sw=.5+.5*Math.sin(now*.15);if(CI>=0)M.pad.frequency.setTargetAtTime(450+1500*K.evo*sw,now,.5);if(DRV)DRV.lp.frequency.setTargetAtTime(180+700*K.evo*sw,now,.6);
  if(CI>=0&&!HOLD&&Math.random()<K.evo*K.evo*.06){const c=chordNotes(CHN[CI][1]),m=c[1+(Math.random()*3|0)]+12;bell(m,now+.05,.07,M.dry,2,.4);
   const a=Math.random()*TAU,r=5+Math.random()*12;bloom(20+Math.cos(a)*r,20+Math.sin(a)*r,CHN[CI][3],.6)}}
