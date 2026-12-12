@@ -53,7 +53,6 @@ html,body{height:100%;overflow:hidden;font-family:Inter,system-ui,sans-serif;bac
 .sw{width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#c9cdd0 45%,#94989c);box-shadow:0 0 0 4px #b5b9bd,0 0 0 5px rgba(0,0,0,.12),0 5px 8px rgba(0,0,0,.25);transition:transform .08s}
 .keys{flex:1;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 5px;padding:0 10px}
 .sk{width:46px;height:24px;border:0;border-radius:13px;background:linear-gradient(180deg,#fbfbf9,#e6e6e2);color:#3a3b3e;font:600 7.5px/1 Inter;letter-spacing:.12em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:4px;box-shadow:0 2px 0 #b9bab6,0 3px 5px rgba(0,0,0,.14);transition:transform .08s}
-.sk.v{flex-direction:column;gap:2px;width:54px;height:32px}.sk.v small{font:600 6px/1 Inter;letter-spacing:.14em;color:#8a8c90}.sk.v b{font:800 10px/1 Doto,monospace;letter-spacing:0;text-transform:none;color:#1f2023}
 .sk.rec.on{animation:p .8s infinite}
 .catch .bt{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 42% 32%,#ffc0a0,var(--or) 58%,#d9521b);box-shadow:0 0 0 4px #d5d8da,0 4px 0 #b7461a,0 8px 12px rgba(0,0,0,.25);transition:transform .08s}
 .catch.rec .bt{animation:p .8s infinite}@keyframes p{50%{filter:brightness(1.25)}}
@@ -71,7 +70,7 @@ html,body{height:100%;overflow:hidden;font-family:Inter,system-ui,sans-serif;bac
  <div class="row" id="chords"></div>
  <div class="bot">
   <div class="hold" id="hold"><i></i><div class="sw"></div><span class="lb">Hold</span></div>
-  <div class="keys"><button class="sk v" id="snd"><small>Sound</small><b></b></button><button class="sk v" id="mood"><small>Mood</small><b></b></button><button class="sk" id="drone"><i></i>Drone</button><button class="sk" id="mic"><i></i>Mic</button><button class="sk rec" id="rec"><i></i>Rec</button></div>
+  <div class="keys"><button class="sk" id="snd">Sound</button><button class="sk" id="mood">Mood</button><button class="sk" id="drone"><i></i>Drone</button><button class="sk" id="mic"><i></i>Mic</button><button class="sk rec" id="rec"><i></i>Rec</button></div>
   <div class="catch" id="catch"><i></i><div class="bt"></div><span class="lb">Catch</span></div>
  </div>
 </div>
@@ -195,8 +194,8 @@ $('#hold').addEventListener('pointerdown',()=>{click();const t=ac.currentTime;
   FZ={b,g,gt:t,pos:b.duration*.5};HOLD=true;msg('holding · tap to release')}ui()});
 $('#chords').addEventListener('pointerdown',e=>{const b=e.target.closest('.ch');if(b){click();setChord(+b.dataset.i)}});
 $('#fxs').addEventListener('pointerdown',e=>{const b=e.target.closest('.fx');if(!b)return;click();const f=b.dataset.f,on=!FX.has(f);on?FX.add(f):FX.delete(f);applyFx();saveS();showTxt(f.toUpperCase()+(on?'':' OFF'));ui()});
-$('#snd').addEventListener('pointerdown',()=>{click();do SND=(SND+1)%4;while(SOUNDS[SND]==='yours'&&!MINE);saveS();ui();showTxt(SOUNDS[SND].toUpperCase());msg(SOUNDS[SND]==='pad'?'pad · hold notes':SOUNDS[SND])});
-$('#mood').addEventListener('pointerdown',()=>{click();MO=(MO+1)%4;saveS();ui();if(CI>=0){const c=CI;CI=-1;setChord(c)}droneTune();showTxt(MOODS[MO][0].toUpperCase())});
+$('#snd').addEventListener('pointerdown',()=>{click();do SND=(SND+1)%4;while(SOUNDS[SND]==='yours'&&!MINE);saveS();showTxt(SOUNDS[SND].toUpperCase());msg(SOUNDS[SND]==='pad'?'pad · hold notes':SOUNDS[SND])});
+$('#mood').addEventListener('pointerdown',()=>{click();MO=(MO+1)%4;saveS();if(CI>=0){const c=CI;CI=-1;setChord(c)}droneTune();showTxt(MOODS[MO][0].toUpperCase())});
 $('#drone').addEventListener('pointerdown',()=>{click();toggleDrone();showTxt(DR?'DRONE':'OFF')});
 function stopRec(){if(!REC)return;const r=REC;REC=null;ui();if(r.n<ac.sampleRate){msg('too short');return}
  const cat=a=>{const o=new Float32Array(r.n);let p=0;for(const c of a){o.set(c,p);p+=c.length}return o},l=cat(r.l),rr=cat(r.r),n=l.length;
@@ -264,12 +263,11 @@ function draw(t){requestAnimationFrame(draw);for(let i=0;i<B.length;i++)B[i]*=.8
  if(TX){const e=t-TX.t,a=e>1000?1-(e-1000)/300:1,h=s*.5,w=(TX.s.length*4-1)*h;let x0=W/2-w/2;g.fillStyle=`rgba(11,11,12,${a*.92})`;g.beginPath();g.roundRect(x0-h*2,W/2-4.5*h,w+h*4,9*h,h*2);g.fill();g.fillStyle=`rgba(244,241,234,${a})`;
   for(const ch of TX.s){const f=F[ch];if(f)for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(+f[r]&(4>>c)){g.beginPath();g.arc(x0+c*h+h/2,W/2-2.5*h+r*h+h/2,h*.38,0,TAU);g.fill()}x0+=4*h}}}
 /* ---------- status ---------- */
-let mT=0;function msg(t){$('#st').textContent=t;mT=performance.now()}
+function msg(){}
 function ui(){$$('.ch').forEach((b,i)=>b.classList.toggle('on',i===CI));$$('.fx').forEach(b=>b.classList.toggle('on',FX.has(b.dataset.f)));
- $('#hold').classList.toggle('on',HOLD);$('#drone').classList.toggle('on',DR);$('#rec').classList.toggle('on',!!REC);$('#mic').classList.toggle('on',MIC);$('#snd b').textContent=SOUNDS[SND][0].toUpperCase()+SOUNDS[SND].slice(1);$('#mood b').textContent=MOODS[MO][0];
+ $('#hold').classList.toggle('on',HOLD);$('#drone').classList.toggle('on',DR);$('#rec').classList.toggle('on',!!REC);$('#mic').classList.toggle('on',MIC);
  $$('.ly').forEach((el,i)=>{el.classList.toggle('has',!!L[i].b||L[i].has);el.classList.toggle('sel',i===SL);el.style.setProperty('--d',(L[i].dis*100)+'%')})}
-setInterval(()=>{if(performance.now()-mT<1600)return;const n=L.filter(l=>l.b||l.has).length;
- $('#sl').textContent=MOODS[MO][0];$('#sr').textContent=REC?'■ rec':HOLD?'hold':DR?'drone':'';$('#st').textContent=CI<0&&!n&&!DR?'press a chord':[CI>=0?CHN[CI][0]:'',SOUNDS[SND],[...FX].join('+'),n?n+'L':''].filter(Boolean).join(' · ')},400);
+setInterval(()=>{$('#sl').textContent=MOODS[MO][0];$('#st').textContent=SOUNDS[SND];$('#sr').textContent=DR?'drone':''},300);
 let sc=1;function fit(){sc=Math.min(innerWidth/392,innerHeight/760);$('#dev').style.transform=`scale(${sc})`;const d=Math.min(2,devicePixelRatio||1);cv.width=cv.height=Math.round(268*d)}
 addEventListener('resize',fit);fit();setKnobs();ui();requestAnimationFrame(draw);
 }
