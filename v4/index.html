@@ -193,6 +193,11 @@ function stopRec(){if(!REC)return;const r=REC;REC=null;ui();if(r.n<ac.sampleRate
  for(let i=0;i<n;i++){v.setInt16(44+i*4,cl(l[i],-1,1)*32767,true);v.setInt16(46+i*4,cl(rr[i],-1,1)*32767,true)}
  const d=new Date(),f=new File([b],`temari-${d.getMonth()+1}-${d.getDate()}-${d.getHours()}${String(d.getMinutes()).padStart(2,'0')}.wav`,{type:'audio/wav'});
  (async()=>{try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Temari'});return}}catch(e){if(e.name==='AbortError')return}
+  const dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;
+  if(dl){msg('encoding mp3…');try{if(!window.lamejs)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    const q=a=>{const o=new Int16Array(n);for(let i=0;i<n;i++)o[i]=cl(a[i],-1,1)*32767;return o},qa=q(l),qb=q(rr),enc=new lamejs.Mp3Encoder(2,ac.sampleRate,192),out=[];
+    for(let i=0;i<n;i+=1152){const m=enc.encodeBuffer(qa.subarray(i,i+1152),qb.subarray(i,i+1152));if(m.length)out.push(new Uint8Array(m))}out.push(new Uint8Array(enc.flush()));
+    await dl.save({filename:f.name.replace('.wav','.mp3'),data:new Blob(out)});msg('saved mp3')}catch(e){msg(e&&e.code==='declined'?'not saved':'export failed')}return}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();msg('saved '+(n/ac.sampleRate).toFixed(0)+'s wav')}catch(e){msg('export blocked here')}})()}
 $('#rec').addEventListener('pointerdown',()=>{click();if(REC)stopRec();else{REC={l:[],r:[],n:0};msg('recording');showTxt('REC')}ui()});
 /* ---------- knobs ---------- */
