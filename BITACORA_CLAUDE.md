@@ -29,3 +29,4 @@ Reconstruida a partir del historial de git (hora de España). Las entradas anter
 ## Notas
 - `v2/` es una copia para comparar; la original se mantiene hasta que Alberto elija.
 - 07/12/2026: creados CONTEXTO.md, AGENTS.md y esta bitácora para trabajar en paralelo con ChatGPT/Codex. Solo documentación, sin cambios de código.
+- 12/12/2026 19:30 · Temari v4 (`v4/index.html`, un solo archivo): borrador de instrumento: 4 acordes (Home/Open/Dream/Lift) con fondo que evoluciona, pantalla redonda para tocar en pentatónica, Catch (toque = tu frase, mantener = micro), Dissolve (eco que se oscurece ↔ nube granular), Hold (congela lo que suena), efectos Shimmer/Space/Lo-fi/Grain con Amount. Probado en Chromium móvil.
