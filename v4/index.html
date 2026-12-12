@@ -232,13 +232,20 @@ const F={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H
 function text(s,y,v,k=0){const w=s.length*4-1;let x=Math.round(20-w/2);for(const ch of s){const f=F[ch];if(f)for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(+f[r]&(4>>c))lit(x+c,y+r,v,k);x+=4}}
 function showTxt(s){TX={s,t:performance.now()}}
 /* intro: 手毬 falls and bounces */
-let IN={t:0,mask:null};
-(async()=>{try{await Promise.race([document.fonts.load('700 18px "Noto Sans JP"','手毬'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
- const o=document.createElement('canvas');o.width=o.height=N;const x=o.getContext('2d');x.fillStyle='#fff';x.textBaseline='middle';x.font='700 17px "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif';
- x.fillText('手',3,21);x.fillText('毬',21,21);const d=x.getImageData(0,0,N,N).data,m=[];for(let i=0;i<N*N;i++)if(d[i*4+3]>110)m.push(i);IN.mask=m;IN.t=performance.now()})();
-const bounce=t=>{const n=7.5625,d=2.75;return t<1/d?n*t*t:t<2/d?n*(t-=1.5/d)*t+.75:t<2.5/d?n*(t-=2.25/d)*t+.9375:n*(t-=2.625/d)*t+.984375};
-function introDraw(now){if(!IN)return false;if(!IN.mask)return true;const e=(now-IN.t)/1000;if(e>2.6){IN=null;return false}
- const off=Math.round(-26*(1-bounce(Math.min(1,e/1.2)))),v=e>2?1-(e-2)/.6:1;for(const i of IN.mask)lit(i%N,Math.floor(i/N)+off,v,e>1.2?4:0);return true}
+let IN={t:0,dots:null,fall:2300,chimed:false};
+(async()=>{try{await Promise.race([document.fonts.load('700 56px "Noto Sans JP"','手毬'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
+ const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+ x.font='700 58px "Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';x.fillText('手',32,34);x.fillText('毬',96,34);
+ const d=document.createElement('canvas');d.width=33;d.height=16;const dg=d.getContext('2d');dg.drawImage(c,0,0,64,64,0,0,16,16);dg.drawImage(c,64,0,64,64,17,0,16,16);
+ const px=dg.getImageData(0,0,33,16).data,dots=[];for(let y=0;y<16;y++)for(let xx=0;xx<33;xx++)if(px[(y*33+xx)*4+3]>95)dots.push({c:4+xx,r:12+y,d:Math.random()*900});
+ if(dots.length<30){IN=null;return}IN.dots=dots;IN.t=performance.now()})();
+addEventListener('pointerdown',()=>{if(!IN||!IN.dots||IN.chimed)return;IN.chimed=true;init();const t=ac.currentTime+.03;[2,4,7].forEach((k,i)=>bell(sn(k)+12,t+i*.24,.22,M.dry));
+ const e=performance.now()-IN.t;if(e<IN.fall)IN.fall=Math.max(e+700,1200)},{capture:true});
+function introDraw(now){if(!IN)return false;if(!IN.dots)return true;const t=now-IN.t;if(t>IN.fall+1500){IN=null;return false}
+ const ft=Math.max(0,t-IN.fall);for(let i=0;i<B.length;i++)B[i]=0;
+ for(const p of IN.dots){let a=Math.min(1,Math.max(0,(t-p.d)/320)),r=p.r;
+  if(ft>0){const u=Math.max(0,ft-p.d*.25)/1000,fl=35;let y=p.r+34*u*u;if(y>fl)y=fl-(y-fl)*.35;r=Math.round(y);a*=Math.max(0,1-ft/1300)}
+  if(a>0)lit(p.c,r,.25+.75*a,0)}return true}
 /* play the screen */
 const P=new Map();
 function touch(e){const r=cv.getBoundingClientRect(),nx=(e.clientX-r.left)/r.width*2-1,ny=(e.clientY-r.top)/r.height*2-1,d=Math.hypot(nx,ny);if(d>1)return;
