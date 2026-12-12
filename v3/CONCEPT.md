@@ -1,4 +1,26 @@
-# Temari v3 · TM-3 "one sound"
+# Temari v3 · "one sound"
+
+## 0. Versión 2 de la idea (12/12, tras probar la primera v3)
+
+**Lo que hacía mejor la Temari de antes (v1/v2):** identidad (pantalla redonda de puntos, intro 手毬, logo en puntos), tocar con el dedo directamente sobre la pantalla (Garden, Drift, Wind), magia en el primer segundo, ambient bonito sin pensar.
+**Lo que hacía peor:** demasiados modos, pestañas y páginas; era un juguete sin una canción al final.
+**Lo que hace mejor la primera v3:** una restricción clara (un sonido), una canción al final (bucle + Tape), tus propios sonidos, Undo.
+**Lo que hace peor:** parece una caja de ritmos (8 pads = hay que entender una interfaz), cuadrada y pesada, sin la intro ni la identidad.
+
+**La síntesis: la pantalla es el instrumento.** Se quitan los pads. Se toca sobre la bola redonda de puntos con tres gestos naturales:
+- **Tocar** = pulso (centro grave, borde agudo).
+- **Dibujar** = notas (el ángulo es la altura, siempre en escala).
+- **Mantener** = nube (se queda sonando; arrastrar la mueve; tocarla la quita).
+
+Y una **línea de palabras**: escribes "lluvia de noche en Kyoto" y Temari prepara la escena (estilo, sonido, tempo, ambiente de lluvia o río, y una nube de fondo). Sin IA: un diccionario pequeño. Es lo más parecido a "programar con lenguaje natural": describes un sitio y lo tocas.
+
+Lo demás se queda: un sonido (de fábrica, sintes Glow y Keys, o grabado), bucle que guarda lo que tocas, Undo, cuatro mandos, Tape. La intro 手毬 vuelve. Colores más profundos, cuerpo redondeado y más fino, logo en puntos como antes.
+
+**Para la App Store:** "Describe un lugar. Tócalo. Guárdalo." Primer minuto sin aprender nada; la captura de pantalla y el vídeo se explican solos (una bola de luz que suena). Teclado: no hace falta; si algún día, como accesorio.
+
+---
+
+# Primera versión de la idea
 
 ## 1. La idea (versión de dirección creativa)
 
