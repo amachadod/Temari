@@ -100,9 +100,9 @@ const Q7=[[1,'calm'],[2,'soft'],[3,'warm'],[4,'open'],[5,'lift'],[6,'deep'],[7,'
 const CHN=[['Home',0,'#f5b82e',0],['Open',3,'#2fb36f',3],['Dream',1,'#4f86ee',1],['Lift',4,'#ff7a3d',2]];
 const SOUNDS=['bell','glass','pad','yours'];
 const LC=[['var(--blue)',1],['var(--green)',3],['var(--orange)',2],['var(--cream)',0]];
-const KN=[['dis','Dissolve','var(--blue)'],['evo','Evolve','var(--green)'],['tone','Tone','#f7f5f0'],['amt','Amount','var(--orange)']];
+const KN=[['rev','Reverb','var(--blue)'],['evo','Evolve','var(--green)'],['tone','Tone','#f7f5f0'],['amt','Amount','var(--orange)']];
 const FXS=[['shimmer','Shimmer','#ff5a1f'],['space','Space','#ff5a1f'],['lofi','Lo-fi','#ff5a1f'],['grain','Grain','#ff5a1f']];
-let K={dis:0,evo:.5,tone:.75,amt:.6},FX=new Set(),MO=0,CI=-1,SND=0,DR=false,SL=0,HOLD=false;
+let K={rev:.4,evo:.5,tone:.75,amt:.6},FX=new Set(),MO=0,CI=-1,SND=0,DR=false,SL=0,HOLD=false;
 const L=[0,1,2,3].map(()=>({b:null,dis:0,vol:.8,born:0,g:null,gen:0,next:0,gt:0,has:false}));
 try{const o=JSON.parse(localStorage.getItem('temari4')||'null');if(o){Object.assign(K,o.K);FX=new Set(Array.isArray(o.FX)?o.FX:o.FX?[o.FX]:[]);MO=o.MO|0;CI=o.CI??-1;SND=o.SND|0;DR=!!o.DR;(o.dis||[]).forEach((d,i)=>L[i].dis=d);(o.vol||[]).forEach((v,i)=>L[i].vol=v)}}catch(e){}
 const saveS=()=>{try{localStorage.setItem('temari4',JSON.stringify({K,FX:[...FX],MO,CI,SND,DR,dis:L.map(l=>l.dis),vol:L.map(l=>l.vol)}))}catch(e){}};
@@ -144,7 +144,7 @@ function init(){if(ac){if(ac.state!=='running')ac.resume();return}
  applyFx();setInterval(tick,40);if(CI>=0){const c=CI;CI=-1;setChord(c)}if(DR){DR=false;toggleDrone()}ui()}
 function click(){init();navigator.vibrate&&navigator.vibrate(6)}
 function applyFx(){if(!ac)return;const a=K.amt,t=ac.currentTime;
- M.send.gain.setTargetAtTime(.28,t,.1);M.send2.gain.setTargetAtTime((FX.has('space')?a*.5:0)+(FX.has('shimmer')?a*.2:0),t,.15);
+ M.send.gain.setTargetAtTime(K.rev*.75,t,.1);M.send2.gain.setTargetAtTime((FX.has('space')?a*.5:0)+(FX.has('shimmer')?a*.2:0),t,.15);
  M.wobG.gain.setTargetAtTime(FX.has('lofi')?a*.0011:0,t,.1);M.sh.curve=FX.has('lofi')?curve(1+a*1.4):null;M.hiss.gain.setTargetAtTime(FX.has('lofi')?a*.006:0,t,.1);
  M.lp.frequency.setTargetAtTime(Math.min(400*40**K.tone,FX.has('lofi')?11000-a*6000:20000),t,.05)}
 function bell(m,t,g,dest,ratio=2,br=1){const f=mtof(m),o=ac.createOscillator(),mo=ac.createOscillator(),mg=ac.createGain(),v=ac.createGain();o.frequency.value=f;mo.frequency.value=f*ratio;
@@ -177,7 +177,7 @@ function grain(b,t,d,g,dest,rates,k){const s=ac.createBufferSource();s.buffer=b;
  const p=ac.createStereoPanner();p.pan.value=Math.random()*1.6-.8;s.connect(e);e.connect(p);p.connect(dest);s.start(t,off,dur*r+.02);
  const a=Math.random()*TAU,rr=4+Math.random()*13*(r>1?.6:1);lit(20+Math.cos(a)*rr,20+Math.sin(a)*rr,.9,k)}
 function tick(){const now=ac.currentTime,ah=now+.15;if(CAP&&now-CAP.t>9)capStop();
- L.forEach((l,i)=>{if(!l.b)return;const d=K.dis,k=LC[i][1];
+ L.forEach((l,i)=>{if(!l.b)return;const d=l.dis,k=LC[i][1];
   if(l.next<ah){if(d<.96){const t=Math.max(l.next,now),s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=l.b;f.type='lowpass';
     const e=l.gen*Math.min(1,d*2);f.frequency.value=Math.max(450,14000*.75**e);g.gain.value=(1-d)*Math.max(.3,.85**e)*.7;s.connect(f);f.connect(g);g.connect(l.g);s.start(t);l.gen++;
     l.next=t+l.b.duration+d*(.3+Math.random()*.9);bloom(20,20,k,.6)}else l.next=ah}
@@ -209,10 +209,10 @@ async function capStart(){CAP={t:ac.currentTime,mic:MIC};cb.classList.add('rec')
 function capStop(){if(!CAP)return;const c=CAP,sec=ac.currentTime-c.t;CAP=null;cb.classList.remove('rec');M.mic.gain.value=0;setTimeout(()=>doCatch(sec+.1,c.mic),80)}
 cb.addEventListener('pointerdown',()=>{click();CAP?capStop():capStart()});
 $('#mic').addEventListener('pointerdown',()=>{click();MIC=!MIC;showTxt(MIC?'MIC':'PLAY');msg(MIC?'catch records the room':'catch records what you play');ui()});
-$$('.ly').forEach(el=>{const i=+el.dataset.i;let t=null,y0=null,x0=0,v0,dr=false;
- el.addEventListener('pointerdown',e=>{click();el.setPointerCapture(e.pointerId);y0=e.clientY;x0=e.clientX;v0=L[i].vol;dr=false;t=setTimeout(()=>{t=null;if(!dr&&L[i].b){setLayer(i,null);showTxt('CLEAR '+'ABCD'[i])}},650)});
- el.addEventListener('pointermove',e=>{if(y0==null)return;const dy=ROT?e.clientX-x0:y0-e.clientY;if(!dr&&Math.abs(dy)<6*sc)return;dr=true;clearTimeout(t);t=null;
-  const l=L[i];l.vol=cl(v0+dy/(120*sc),0,1);if(l.g)l.g.gain.setTargetAtTime(l.vol,ac.currentTime,.08);ui()});
+$$('.ly').forEach(el=>{const i=+el.dataset.i;let t=null,y0=null,x0=0,v0,w0,dr=false,ax=null;
+ el.addEventListener('pointerdown',e=>{click();el.setPointerCapture(e.pointerId);y0=e.clientY;x0=e.clientX;v0=L[i].vol;w0=L[i].dis;dr=false;ax=null;t=setTimeout(()=>{t=null;if(!dr&&L[i].b){setLayer(i,null);showTxt('CLEAR '+'ABCD'[i])}},650)});
+ el.addEventListener('pointermove',e=>{if(y0==null)return;const dy=ROT?e.clientX-x0:y0-e.clientY,dx=ROT?e.clientY-y0:e.clientX-x0;if(!ax){if(Math.hypot(dx,dy)<7*sc)return;ax=Math.abs(dx)>Math.abs(dy)?'x':'y'}dr=true;clearTimeout(t);t=null;const l=L[i];
+  if(ax==='y'){l.vol=cl(v0+dy/(120*sc),0,1);if(l.g)l.g.gain.setTargetAtTime(l.vol,ac.currentTime,.08)}else{l.dis=cl(w0+dx/(150*sc),0,1);showTxt(l.dis<.05?'LOOP':l.dis<.5?'ECHO':l.dis<.75?'MIX':'CLOUD')}ui()});
  el.addEventListener('pointerup',()=>{if(y0==null)return;y0=null;if(dr){saveS();return}if(t){clearTimeout(t);t=null;SL=i;setKnobs();showTxt('LAYER '+'ABCD'[i]);ui()}})});
 /* ---------- keys ---------- */
 $('#hold').addEventListener('pointerdown',()=>{click();const t=ac.currentTime;
@@ -249,7 +249,7 @@ function setKnobs(){$$('.kn').forEach(el=>el.querySelector('.c').style.setProper
 $$('.kn').forEach(el=>{const k=el.dataset.k;let y0=null,x0=0,v0;
  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);y0=e.clientY;x0=e.clientX;v0=kget(k);init()});
  el.addEventListener('pointermove',e=>{if(y0==null)return;kset(k,cl(v0+(ROT?e.clientX-x0:y0-e.clientY)/(160*sc),0,1));setKnobs();applyFx();const n=Math.round(kget(k)*99);
-  msg(k==='dis'?(K.dis<.05?'loop ':K.dis<.5?'echo ':K.dis<.75?'echo › cloud ':'cloud ')+n:KN.find(x=>x[0]===k)[1]+' '+n);ui()});
+  msg(KN.find(x=>x[0]===k)[1]+' '+n);ui()});
  ['pointerup','pointercancel'].forEach(t=>el.addEventListener(t,()=>{if(y0!=null)saveS();y0=null}))});
 /* ---------- session audio (IndexedDB) ---------- */
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('temari4',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>ok(r.result);r.onerror=no});
@@ -305,7 +305,7 @@ function draw(t){requestAnimationFrame(draw);for(let i=0;i<B.length;i++)B[i]*=.8
 function msg(){}
 function ui(){$$('.ch').forEach((b,i)=>b.classList.toggle('on',i===CI));$$('.h7').forEach((b,i)=>b.classList.toggle('on',10+i===CI));$('#keysb').classList.toggle('on',WIDE);$$('.fx').forEach(b=>b.classList.toggle('on',FX.has(b.dataset.f)));
  $('#hold').classList.toggle('on',HOLD);$('#drone').classList.toggle('on',DR);$('#rec').classList.toggle('on',!!REC);$('#mic').classList.toggle('on',MIC);
- $$('.ly').forEach((el,i)=>{el.classList.toggle('has',!!L[i].b||L[i].has);el.classList.toggle('sel',i===SL);el.style.setProperty('--d',(L[i].vol*100)+'%');el.querySelector('em').textContent=''})}
+ $$('.ly').forEach((el,i)=>{el.classList.toggle('has',!!L[i].b||L[i].has);el.classList.toggle('sel',i===SL);el.style.setProperty('--d',(L[i].vol*100)+'%');const d=L[i].dis;el.querySelector('em').textContent=d<.05?'loop':d<.5?'echo':d<.75?'mix':'cloud'})}
 setInterval(()=>{$('#sl').textContent=SOUNDS[SND];$('#st').textContent=MOODS[MO][0];$('#sr').textContent=DR?'drone':''},300);
 let sc=1;function fit(){ROT=WIDE&&innerHeight>innerWidth;const DW=WIDE?880:392,DH=WIDE?450:760,aw=ROT?innerHeight:innerWidth,ah=ROT?innerWidth:innerHeight;sc=Math.min(aw/DW,ah/DH);
  $('#dev').style.transform=(ROT?'rotate(90deg) ':'')+`scale(${sc})`;const d=Math.min(2,devicePixelRatio||1);cv.width=cv.height=Math.round((WIDE?250:246)*d)}
