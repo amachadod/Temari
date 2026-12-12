@@ -232,7 +232,7 @@ const F={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H
 function text(s,y,v,k=0){const w=s.length*4-1;let x=Math.round(20-w/2);for(const ch of s){const f=F[ch];if(f)for(let r=0;r<5;r++)for(let c=0;c<3;c++)if(+f[r]&(4>>c))lit(x+c,y+r,v,k);x+=4}}
 function showTxt(s){TX={s,t:performance.now()}}
 /* intro: 手毬 falls and bounces */
-let IN={t:0,dots:null,fall:2300,chimed:false};
+let IN={t:0,dots:null,fall:1600,chimed:false};
 (async()=>{try{await Promise.race([document.fonts.load('700 56px "Noto Sans JP"','手毬'),new Promise(r=>setTimeout(r,1500))])}catch(e){}
  const c=document.createElement('canvas');c.width=128;c.height=64;const x=c.getContext('2d');x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
  x.font='700 58px "Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';x.fillText('手',32,34);x.fillText('毬',96,34);
