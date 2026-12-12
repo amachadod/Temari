@@ -68,8 +68,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 /* sheet (overlay inside the device) */
 .sheet{position:absolute;left:14px;right:14px;bottom:14px;max-height:calc(100% - 92px);display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:30px;
   background:linear-gradient(180deg,#232527,#161719);box-shadow:0 -10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);color:var(--lcdt);font:800 13px/1.25 Doto,monospace;
-  transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:5;overflow:hidden}
-.sheet.on{transform:none}
+  transform:translateY(110%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;z-index:5;overflow:hidden}
+.sheet.on{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s}
 .sheet .scroll{overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px;min-height:0}
 .sheet .scroll::-webkit-scrollbar{display:none}
 .sheet h3{font:600 8px/1 Inter,sans-serif;letter-spacing:.18em;color:var(--lcdd);text-transform:uppercase;margin-bottom:-4px}

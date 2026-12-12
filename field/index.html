@@ -62,6 +62,11 @@
     </div>
     <div class="bar"><button class="k" id="tDel">Hold: delete</button><button class="k" id="tExp">Export</button><button class="k dark" id="tOk">Done</button></div>
   </div>
+  <div class="sheet" id="ask">
+    <h3 id="aT">New project</h3>
+    <div class="field"><input id="aIn" maxlength="14" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="name"></div>
+    <div class="bar"><button class="k" id="aNo">Cancel</button><button class="k dark" id="aOk">Add</button></div>
+  </div>
 </div>
 <script src="../series/temari.js"></script>
 <script>
@@ -82,11 +87,12 @@ async function loadLib(){try{const x=await db(),r=x.transaction('meta').objectSt
 const saveMeta=t=>put('meta',t);
 /* ---------- audio ---------- */
 let ctx=null,A={};
-function initAudio(){if(ctx){if(ctx.state!=='running')ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();A.out=ctx.createGain();A.out.connect(ctx.destination);
+function initAudio(){if(ctx){if(ctx.state!=='running')ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();ctx.onstatechange=()=>{if(ctx.state!=='running'&&REC){stopRec();toast('INTERRUPTED · SAVED')}};A.out=ctx.createGain();A.out.connect(ctx.destination);
   const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start()}
 let mic=null,src=null,gainN=null,proc=null,level=0,REC=null;const MAXMIN=15;
 async function openMic(){if(mic)return true;try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast('MIC NOT ALLOWED');return false}
   src=ctx.createMediaStreamSource(mic);gainN=ctx.createGain();gainN.gain.value=gainVal();proc=ctx.createScriptProcessor(4096,1,1);const z=ctx.createGain();z.gain.value=0;src.connect(gainN);gainN.connect(proc);proc.connect(z);z.connect(ctx.destination);
+  mic.getAudioTracks()[0].addEventListener('ended',()=>{const was=!!REC;stopRec();try{proc.disconnect();src.disconnect()}catch(e){}mic=null;if(was)toast('MIC LOST · SAVED')});
   proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let m=0,s=0;for(let i=0;i<d.length;i++){const v=d[i];s+=v*v;if(v>m)m=v;else if(-v>m)m=-v}level=Math.max(level*.85,Math.sqrt(s/d.length)*3.2);
     if(REC){const q=new Int16Array(d.length);for(let i=0;i<d.length;i++){const v=d[i];q[i]=v<-1?-32768:v>1?32767:v*32767|0}REC.ch.push(q);REC.n+=q.length;REC.pk.push(m);if(REC.n>=ctx.sampleRate*60*MAXMIN)stopRec()}};
   return true}
@@ -127,9 +133,13 @@ const projChips=(cur,extra='')=>C.projects.map(p=>`<button class="chip${p===cur?
 const tagChips=(set,extra='')=>C.tags.map(t=>`<button class="chip${set.includes(t)?' on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')+extra;
 function renderRec(){$('#rProj').innerHTML=projChips(C.proj,'<button class="chip add" data-new="p">+ project</button>');$('#rTags').innerHTML=tagChips(C.ntags,'<button class="chip add" data-new="t">+</button>');
   $('#gps').classList.toggle('on',C.gps);$('#clean').classList.toggle('on',C.clean);$('#nm').value=C.name||''}
-function newName(kind){const n=(prompt(kind==='p'?'New project':'New tag')||'').trim().toUpperCase().slice(0,14);if(!n)return null;const L=kind==='p'?C.projects:C.tags;if(!L.includes(n))L.push(n);save();return n}
-$('#rProj').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=newName('p');if(n)C.proj=n}else C.proj=b.dataset.p;save();renderRec();renderLib()});
-$('#rTags').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=newName('t');if(n)C.ntags.push(n)}else{const t=b.dataset.t,i=C.ntags.indexOf(t);i>=0?C.ntags.splice(i,1):C.ntags.push(t)}save();renderRec();renderLib()});
+let askRes=null;
+function askName(kind){return new Promise(res=>{askRes=res;$('#aT').textContent=kind==='p'?'New project':'New tag';$('#aIn').value='';$('#ask').classList.add('on');setTimeout(()=>$('#aIn').focus(),250)})}
+function askDone(ok){if(!askRes)return;const r=askRes;askRes=null;const v=ok?$('#aIn').value.trim().toUpperCase().slice(0,14):'';$('#ask').classList.remove('on');$('#aIn').blur();r(v||null)}
+press($('#aOk'),()=>askDone(true));press($('#aNo'),()=>askDone(false));$('#aIn').addEventListener('keydown',e=>{if(e.key==='Enter')askDone(true)});
+async function newName(kind){const n=await askName(kind);if(!n)return null;const L=kind==='p'?C.projects:C.tags;if(!L.includes(n))L.push(n);save();return n}
+$('#rProj').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=await newName('p');if(n)C.proj=n}else C.proj=b.dataset.p;save();renderRec();renderLib()});
+$('#rTags').addEventListener('click',async e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=await newName('t');if(n)C.ntags.push(n)}else{const t=b.dataset.t,i=C.ntags.indexOf(t);i>=0?C.ntags.splice(i,1):C.ntags.push(t)}save();renderRec();renderLib()});
 $('#nm').addEventListener('input',()=>{C.name=$('#nm').value;save()});
 press($('#gps'),()=>{C.gps=!C.gps;save();renderRec()});
 /* ---------- library ---------- */
@@ -189,6 +199,7 @@ fit($('#dev'),380,740,()=>{scr.resize();tw.resize()});
 document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume()},true);
 renderRec();loadLib();intro.start();requestAnimationFrame(draw);
 window.__fl={get C(){return C},get LIB(){return LIB}};
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>
