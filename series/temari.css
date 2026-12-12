@@ -1,0 +1,79 @@
+/* Temari series: shared look (brushed aluminium, dot screens, pill keys) */
+:root{--ink:#1c1d1f;--sub:#5d6267;--red:#d63a1c;--blue:#2350c4;--green:#17834a;--amber:#c48612;--cream:#e6e4de;
+  --lcd:#1b1c1e;--lcdt:#eeece6;--lcdd:#7a7f84}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;font-family:Inter,system-ui,sans-serif;touch-action:none}
+body{background:radial-gradient(120% 80% at 50% 0%,#26282a 0%,#0e0f10 70%)}
+.dev{position:absolute;left:50%;top:50%;width:380px;height:740px;transform-origin:50% 50%;border-radius:46px;padding:24px 20px 22px;display:flex;flex-direction:column;gap:12px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,rgba(0,0,0,.03) 1px 2px,transparent 2px 4px),linear-gradient(180deg,#d4d7d9 0%,#c2c6c9 50%,#b2b6b9 100%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.85),inset 0 -2px 0 rgba(0,0,0,.14),inset 0 0 0 1px rgba(0,0,0,.1),0 34px 70px rgba(0,0,0,.6),0 8px 18px rgba(0,0,0,.4)}
+.head{display:flex;align-items:flex-start;justify-content:space-between;padding:2px 4px 0}
+.brand b{display:block;font:800 30px/1 Doto,monospace;color:#202123;letter-spacing:-.01em}
+.brand i{display:block;font:800 12px/1.2 Doto,monospace;color:var(--red);font-style:normal;margin-top:5px}
+.kj{font:700 14px/1 "Noto Sans JP","Hiragino Sans",sans-serif;color:rgba(0,0,0,.26);letter-spacing:.12em;writing-mode:vertical-rl;margin-top:2px}
+/* tabs */
+.tabs{display:flex;gap:4px;padding:4px;border-radius:16px;background:rgba(0,0,0,.08);box-shadow:inset 0 1px 2px rgba(0,0,0,.22),0 1px 0 rgba(255,255,255,.6)}
+.tab{flex:1;height:30px;border:0;border-radius:12px;background:none;font:600 8.5px/1 Inter,sans-serif;letter-spacing:.16em;color:var(--sub);text-transform:uppercase}
+.tab.on{background:linear-gradient(180deg,#f1f0ec,#e2e1dc);color:var(--ink);box-shadow:0 1px 0 #9a9ea1,0 2px 5px rgba(0,0,0,.16),inset 0 1px 0 #fff}
+.view{flex:1;min-height:0;display:none;flex-direction:column;gap:12px}
+.view.on{display:flex}
+/* round dot screen */
+.bezel{align-self:center;width:288px;height:288px;flex:none;border-radius:50%;padding:10px;background:linear-gradient(160deg,#a9adb0,#e4e6e7 55%,#c7cacc);box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 1px 0 rgba(255,255,255,.85)}
+.glass{position:relative;width:100%;height:100%;border-radius:50%;background:#07080a;overflow:hidden;box-shadow:inset 0 0 0 1.5px #000,inset 0 10px 24px rgba(0,0,0,.8)}
+.glass::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(60% 45% at 35% 22%,rgba(255,255,255,.08),transparent 70%);pointer-events:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+/* dark LCD panels */
+.lcd{position:relative;border-radius:16px;background:linear-gradient(180deg,#232527,#18191b);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.7);color:var(--lcdt);font:800 13px/1.25 Doto,monospace;padding:12px 14px}
+.lcd .dim{color:var(--lcdd)}
+.lcd input,.lcd textarea,.sheet input,.sheet textarea{all:unset;display:block;width:100%;font:800 14px/1.3 Doto,monospace;color:var(--lcdt);caret-color:var(--red);-webkit-user-select:text;user-select:text}
+.lcd textarea,.sheet textarea{min-height:64px;white-space:pre-wrap}
+.lcd input::placeholder,.lcd textarea::placeholder,.sheet input::placeholder,.sheet textarea::placeholder{color:#5d6166}
+.list{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:4px 10px}
+.list::-webkit-scrollbar{display:none}
+.row{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px dashed rgba(255,255,255,.08)}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:0}.row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:11px;color:var(--lcdd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:#5d6166;text-align:center;padding:26px 0}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c,#999);box-shadow:0 0 6px var(--c,#999);flex:none}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips.one{flex-wrap:nowrap;overflow-x:auto;touch-action:pan-x}.chips.one::-webkit-scrollbar{display:none}
+.chip{flex:none;height:28px;padding:0 11px;border:0;border-radius:14px;display:inline-flex;align-items:center;gap:6px;font:600 8.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  background:linear-gradient(180deg,#f1f0ec,#e2e1dc);box-shadow:0 2px 0 #9a9ea1,0 3px 5px rgba(0,0,0,.15),inset 0 1px 0 #fff}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--c,#b3b6b8)}
+.chip.on{background:linear-gradient(180deg,#2a2b2d,#1c1d1f);color:#f1efe9;box-shadow:0 2px 0 #050505,0 3px 5px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.1)}
+.chip.on i{box-shadow:0 0 6px var(--c,#fff)}
+.chip.add{color:var(--sub)}
+.lcd .chip,.sheet .chip{background:#2b2d30;color:#a9adb1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.lcd .chip.on,.sheet .chip.on{background:#eeece6;color:#1c1d1f;box-shadow:none}
+/* keys */
+.bar{display:flex;gap:9px;align-items:center}
+.k{position:relative;flex:1;height:48px;border:0;border-radius:24px;font:600 9px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);
+  background:linear-gradient(180deg,#f1f0ec,#e2e1dc);box-shadow:0 2px 0 #9a9ea1,0 4px 7px rgba(0,0,0,.2),inset 0 1px 0 #fff;touch-action:none}
+.k.dn{transform:translateY(2px);box-shadow:0 0 0 #9a9ea1,0 1px 3px rgba(0,0,0,.2),inset 0 1px 0 #fff}
+.k .led{position:absolute;top:7px;left:50%;margin-left:-2.5px;width:5px;height:5px;border-radius:50%;background:#b3b6b8}
+.k.on .led{background:var(--red);box-shadow:0 0 6px var(--red)}
+.k.dark{background:linear-gradient(180deg,#2a2b2d,#1c1d1f);color:#f1efe9;box-shadow:0 2px 0 #050505,0 4px 7px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.1)}
+.k.sm{height:36px;border-radius:18px;font-size:8.5px}
+.k[disabled]{opacity:.45}
+.big{flex:none;width:66px;height:66px;border-radius:50%;border:0;position:relative;background:radial-gradient(circle at 40% 32%,#f0623f,var(--red) 55%,#a92a10);
+  box-shadow:0 3px 0 #7d200b,0 6px 11px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.35);touch-action:none;font:700 8px/1 Inter,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.95);text-transform:uppercase}
+.big.dn{transform:translateY(2px);box-shadow:0 1px 0 #7d200b,0 2px 4px rgba(0,0,0,.3)}
+.big.live{animation:bp .6s ease-in-out infinite alternate}@keyframes bp{to{filter:brightness(1.3)}}
+.kn{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;touch-action:none;cursor:ns-resize;width:50px}
+.kc{width:40px;height:40px;border-radius:50%;position:relative;background:var(--cream);box-shadow:0 3px 0 rgba(0,0,0,.22),0 5px 9px rgba(0,0,0,.25),inset 0 1.5px 0 rgba(255,255,255,.4),inset 0 -2px 3px rgba(0,0,0,.18)}
+.kc i{position:absolute;left:50%;top:5px;width:3px;height:11px;margin-left:-1.5px;border-radius:2px;background:#232426;transform-origin:50% 15px}
+.lbl{font:600 7.5px/1 Inter,sans-serif;letter-spacing:.16em;color:var(--sub);text-transform:uppercase}
+/* sheet (overlay inside the device) */
+.sheet{position:absolute;left:14px;right:14px;bottom:14px;max-height:calc(100% - 92px);display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:30px;
+  background:linear-gradient(180deg,#232527,#161719);box-shadow:0 -10px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08);color:var(--lcdt);font:800 13px/1.25 Doto,monospace;
+  transform:translateY(110%);transition:transform .32s cubic-bezier(.2,.8,.2,1);z-index:5;overflow:hidden}
+.sheet.on{transform:none}
+.sheet .scroll{overflow-y:auto;touch-action:pan-y;display:flex;flex-direction:column;gap:12px;min-height:0}
+.sheet .scroll::-webkit-scrollbar{display:none}
+.sheet h3{font:600 8px/1 Inter,sans-serif;letter-spacing:.18em;color:var(--lcdd);text-transform:uppercase;margin-bottom:-4px}
+.field{background:#111214;border-radius:12px;padding:10px 12px;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}
+.sheet .k{height:40px;border-radius:20px}
+.toast{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);background:#1b1c1e;color:#eeece6;font:800 12px/1 Doto,monospace;padding:9px 14px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1}

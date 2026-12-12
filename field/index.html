@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#101112">
+<title>Temari Field</title>
+<link rel="apple-touch-icon" href="../icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Doto:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E6%89%8B%E6%AF%AC&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../series/temari.css">
+<style>
+.strip{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px}
+.strip input{flex:1}
+.mini{width:56px;height:22px;flex:none}
+.star{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 6px var(--red);flex:none}
+.wave{height:92px;padding:8px}
+.navrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cnt{font:600 8px/1 Inter,sans-serif;letter-spacing:.16em;color:var(--sub);text-transform:uppercase}
+#vL .chips.one{padding:2px 1px 4px}
+.sheet .k.on{color:#1c1d1f}
+</style>
+</head>
+<body>
+<div class="dev" id="dev">
+  <div class="head"><div class="brand"><b>temari</b><i>field</i></div><div class="kj">手毬</div></div>
+  <div class="tabs"><button class="tab on" data-v="R">Record</button><button class="tab" data-v="L">Library</button></div>
+
+  <div class="view on" data-v="R">
+    <div class="bezel"><div class="glass"><canvas id="cv"></canvas></div></div>
+    <div class="lcd strip"><input id="nm" placeholder="name or place" autocomplete="off" autocorrect="off" spellcheck="false"><button class="chip" id="gps">GPS</button></div>
+    <div class="chips one" id="rProj"></div>
+    <div class="chips" id="rTags"></div>
+  </div>
+
+  <div class="view" data-v="L" id="vL">
+    <div class="lcd strip"><input id="q" placeholder="search" autocomplete="off" autocorrect="off" spellcheck="false"><span class="dim" id="qn"></span></div>
+    <div class="chips one" id="lProj"></div>
+    <div class="chips one" id="lTags"></div>
+    <div class="lcd list" id="list"></div>
+    <div class="navrow"><span class="cnt" id="sum"></span><button class="chip" id="expAll">Export all</button></div>
+  </div>
+
+  <div class="bar">
+    <div class="kn" id="gain"><div class="kc"><i></i></div><div class="lbl">Gain</div></div>
+    <button class="k" id="mark"><span class="led"></span>Mark</button>
+    <button class="k" id="clean"><span class="led"></span>Clean</button>
+    <button class="big" id="rec">Rec</button>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="field"><input id="tName" autocomplete="off" autocorrect="off" spellcheck="false"></div>
+    <div class="dim" id="tMeta" style="font-size:11px;padding:0 4px"></div>
+    <div class="lcd wave" style="background:#0c0d0e"><canvas id="tw"></canvas></div>
+    <div class="bar"><button class="k dark" id="tPlay">Play</button><button class="k" id="tClean"><span class="led"></span>Clean</button><button class="k" id="tStar"><span class="led"></span>Star</button></div>
+    <div class="scroll">
+      <h3>Project</h3><div class="chips" id="tProj"></div>
+      <h3>Tags</h3><div class="chips" id="tTags"></div>
+      <h3>Note</h3><div class="field"><textarea id="tNote" placeholder="mic, distance, what you heard…"></textarea></div>
+    </div>
+    <div class="bar"><button class="k" id="tDel">Hold: delete</button><button class="k" id="tExp">Export</button><button class="k dark" id="tOk">Done</button></div>
+  </div>
+</div>
+<script src="../series/temari.js"></script>
+<script>
+'use strict';
+const {$,$$,clamp,TAU,CSS,Dots,Intro,temari,press,hold,fit,knob,share,wav,pad,mmss,dayKey,hhmm,MONTHS,esc,toast,tabs}=TM;
+/* ---------- settings + library ---------- */
+const LS='temari-field';
+let C={n:0,projects:['INBOX'],tags:['AMBIENCE','VOICE','FOLEY','NATURE','CITY','MUSIC'],proj:'INBOX',ntags:[],clean:true,gps:false,gain:.6,name:''};
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o)C=Object.assign(C,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(C))}catch(e){}};
+let LIB=[];
+function db(){return new Promise((ok,no)=>{const r=indexedDB.open('temari-field',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('pcm',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function put(store,o){const x=await db();return new Promise(ok=>{const t=x.transaction(store,'readwrite');t.objectStore(store).put(o);t.oncomplete=()=>ok()})}
+async function del(id){const x=await db();const t=x.transaction(['meta','pcm'],'readwrite');t.objectStore('meta').delete(id);t.objectStore('pcm').delete(id)}
+async function getPcm(id){const x=await db();return new Promise(ok=>{const r=x.transaction('pcm').objectStore('pcm').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}
+async function loadLib(){try{const x=await db(),r=x.transaction('meta').objectStore('meta').getAll();r.onsuccess=()=>{LIB=(r.result||[]).sort((a,b)=>b.id-a.id);renderLib();renderRec()}}catch(e){}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
+const saveMeta=t=>put('meta',t);
+/* ---------- audio ---------- */
+let ctx=null,A={};
+function initAudio(){if(ctx){if(ctx.state!=='running')ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();A.out=ctx.createGain();A.out.connect(ctx.destination);
+  const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start()}
+let mic=null,src=null,gainN=null,proc=null,level=0,REC=null;const MAXMIN=15;
+async function openMic(){if(mic)return true;try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){toast('MIC NOT ALLOWED');return false}
+  src=ctx.createMediaStreamSource(mic);gainN=ctx.createGain();gainN.gain.value=gainVal();proc=ctx.createScriptProcessor(4096,1,1);const z=ctx.createGain();z.gain.value=0;src.connect(gainN);gainN.connect(proc);proc.connect(z);z.connect(ctx.destination);
+  proc.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let m=0,s=0;for(let i=0;i<d.length;i++){const v=d[i];s+=v*v;if(v>m)m=v;else if(-v>m)m=-v}level=Math.max(level*.85,Math.sqrt(s/d.length)*3.2);
+    if(REC){const q=new Int16Array(d.length);for(let i=0;i<d.length;i++){const v=d[i];q[i]=v<-1?-32768:v>1?32767:v*32767|0}REC.ch.push(q);REC.n+=q.length;REC.pk.push(m);if(REC.n>=ctx.sampleRate*60*MAXMIN)stopRec()}};
+  return true}
+const gainVal=()=>Math.pow(10,(C.gain-.6)*2);
+async function startRec(){initAudio();if(!await openMic())return;
+  REC={id:Date.now(),ch:[],n:0,pk:[],marks:[],t0:performance.now(),lat:null,lon:null};
+  if(C.gps&&navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{if(REC){REC.lat=+p.coords.latitude.toFixed(4);REC.lon=+p.coords.longitude.toFixed(4)}},()=>{},{timeout:8000,maximumAge:60000});
+  $('#rec').classList.add('live');$('#rec').textContent='Stop';$('#mark').disabled=false}
+async function stopRec(){if(!REC)return;const r=REC;REC=null;$('#rec').classList.remove('live');$('#rec').textContent='Rec';
+  if(r.n<ctx.sampleRate*.3){toast('TOO SHORT');return}
+  const pcm=new Int16Array(r.n);let o=0;for(const q of r.ch){pcm.set(q,o);o+=q.length}
+  const env=[],seg=pcm.length/64;for(let c=0;c<64;c++){let m=0;for(let i=Math.floor(c*seg);i<Math.floor((c+1)*seg);i+=4){const v=Math.abs(pcm[i]);if(v>m)m=v}env.push(+(m/32768).toFixed(3))}
+  C.n++;save();const base=(C.name||'').trim().toUpperCase();
+  const t={id:r.id,name:(base?base+' ':'TAKE ')+String(C.n).padStart(3,'0'),created:r.id,dur:+(r.n/ctx.sampleRate).toFixed(2),sr:ctx.sampleRate,project:C.proj,tags:[...C.ntags],star:false,note:'',clean:C.clean,lat:r.lat,lon:r.lon,place:base,marks:r.marks,env};
+  await put('pcm',{id:t.id,pcm});await saveMeta(t);LIB.unshift(t);renderLib();toast(t.name+' SAVED');lastSaved=performance.now()}
+function mark(){if(!REC)return;const s=REC.n/ctx.sampleRate;REC.marks.push(+s.toFixed(2));markFl=performance.now();if(navigator.vibrate)navigator.vibrate(10)}
+/* clean: low cut + normalise + soft edges (non-destructive) */
+function processed(pcm,clean){const x=new Float32Array(pcm.length);for(let i=0;i<pcm.length;i++)x[i]=pcm[i]/32768;if(!clean)return x;
+  let y=0,px=0;for(let i=0;i<x.length;i++){const v=x[i];y=v-px+.995*y;px=v;x[i]=y}let p=0;for(let i=0;i<x.length;i++)p=Math.max(p,Math.abs(x[i]));
+  if(p>0){const g=.89/p;for(let i=0;i<x.length;i++)x[i]*=g}const f=Math.min(x.length>>1,2400);for(let i=0;i<f;i++){x[i]*=i/f;x[x.length-1-i]*=i/f}return x}
+/* ---------- record screen ---------- */
+const scr=Dots($('#cv')),intro=Intro(scr);let markFl=-1e9,lastSaved=-1e9;
+intro.onChime=()=>{initAudio();temari(ctx,A.out)};
+function draw(now){requestAnimationFrame(draw);if(!scr.G)return;scr.clear();
+  if(!intro.draw(now)){const c=20;
+    if(REC){const s=REC.n/ctx.sampleRate,sec=s%60;for(let i=0;i<60;i++){const[x,y]=scr.polar(i/60,.95);scr.P(x,y,i<sec?4:5,i<sec?1:.15)}
+      const fm=Math.max(0,1-(now-markFl)/500);if(fm>0)scr.ring(c,c,17,1,fm);
+      for(const m of REC.marks){const[x,y]=scr.polar((m%60)/60,.86);scr.P(x,y,1,.9)}
+      scr.ctxt(mmss(s),9,1,1,2,1);const pk=REC.pk,n=Math.min(29,pk.length);for(let k=0;k<n;k++){const v=pk[pk.length-n+k],h=Math.round(Math.min(1,v*1.3)*5);for(let y=-h;y<=h;y++)scr.P(6+k,27+y,4,.95)}
+      scr.ctxt(String(C.n+1).padStart(3,'0'),35,5,.8)}
+    else{const lv=Math.min(1,level);for(let i=0;i<60;i++){const[x,y]=scr.polar(i/60,.95),on=mic&&i/60<lv;scr.P(x,y,on?3:5,on?1:.14)}
+      const sv=Math.max(0,1-(now-lastSaved)/1500);
+      scr.ctxt('00:00',9,1,.35,2,1);scr.ctxt(mic?'READY':'REC',24,mic?3:5,mic?1:.7);scr.ctxt(LIB.length+' TAKES',30,5,.7);if(sv>0)scr.ring(c,c,10+(1-sv)*8,4,sv)}}
+  level*=.95;scr.paint()}
+$('#cv').addEventListener('pointerdown',e=>{if(intro.tap())return;if(REC)mark()});
+/* ---------- record panel ---------- */
+const projChips=(cur,extra='')=>C.projects.map(p=>`<button class="chip${p===cur?' on':''}" data-p="${esc(p)}">${esc(p)}</button>`).join('')+extra;
+const tagChips=(set,extra='')=>C.tags.map(t=>`<button class="chip${set.includes(t)?' on':''}" data-t="${esc(t)}">${esc(t)}</button>`).join('')+extra;
+function renderRec(){$('#rProj').innerHTML=projChips(C.proj,'<button class="chip add" data-new="p">+ project</button>');$('#rTags').innerHTML=tagChips(C.ntags,'<button class="chip add" data-new="t">+</button>');
+  $('#gps').classList.toggle('on',C.gps);$('#clean').classList.toggle('on',C.clean);$('#nm').value=C.name||''}
+function newName(kind){const n=(prompt(kind==='p'?'New project':'New tag')||'').trim().toUpperCase().slice(0,14);if(!n)return null;const L=kind==='p'?C.projects:C.tags;if(!L.includes(n))L.push(n);save();return n}
+$('#rProj').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=newName('p');if(n)C.proj=n}else C.proj=b.dataset.p;save();renderRec();renderLib()});
+$('#rTags').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.new){const n=newName('t');if(n)C.ntags.push(n)}else{const t=b.dataset.t,i=C.ntags.indexOf(t);i>=0?C.ntags.splice(i,1):C.ntags.push(t)}save();renderRec();renderLib()});
+$('#nm').addEventListener('input',()=>{C.name=$('#nm').value;save()});
+press($('#gps'),()=>{C.gps=!C.gps;save();renderRec()});
+/* ---------- library ---------- */
+let fProj='ALL',fTags=[],fq='';
+const sub=t=>{const d=new Date(t.created);return `${d.getDate()} ${MONTHS[d.getMonth()]} ${hhmm(t.created)} · ${mmss(t.dur)}${t.tags.length?' · '+t.tags.join(' '):''}`};
+function filtered(){const q=fq.trim().toLowerCase();return LIB.filter(t=>(fProj==='ALL'||(fProj==='STAR'?t.star:t.project===fProj))&&fTags.every(x=>t.tags.includes(x))&&
+  (!q||[t.name,t.note,t.project,t.place,...t.tags].join(' ').toLowerCase().includes(q)))}
+function renderLib(){$('#lProj').innerHTML=`<button class="chip${fProj==='ALL'?' on':''}" data-p="ALL">All</button><button class="chip${fProj==='STAR'?' on':''}" data-p="STAR" style="--c:${CSS[4]}"><i></i>Star</button>`+projChips(fProj);
+  $('#lTags').innerHTML=tagChips(fTags);const L=filtered();$('#qn').textContent=L.length;
+  $('#list').innerHTML=L.length?L.map(t=>`<div class="row" data-id="${t.id}"><canvas class="mini" data-id="${t.id}"></canvas><div class="grow"><div class="t">${esc(t.name)}</div><div class="s">${esc(sub(t))}</div></div>${t.star?'<span class="star"></span>':''}</div>`).join(''):`<div class="empty">${LIB.length?'nothing here':'your takes will live here'}</div>`;
+  $$('#list canvas.mini').forEach(cv=>{const t=LIB.find(x=>x.id==cv.dataset.id);if(t)mini(cv,t.env)});
+  const tot=L.reduce((a,t)=>a+t.dur,0);$('#sum').textContent=`${L.length} takes · ${mmss(tot)}`}
+function mini(cv,env){const d=Math.min(2,devicePixelRatio||1),W=cv.width=56*d,H=cv.height=22*d,g=cv.getContext('2d'),cols=18,rows=7,cw=W/cols,ch=H/rows;
+  for(let x=0;x<cols;x++){const v=Math.pow(env[Math.floor(x/cols*64)]||0,.6),h=Math.round(v*3);for(let y=0;y<rows;y++){const on=Math.abs(y-3)<=h;g.fillStyle=on?'#eeece6':'#2a2c2f';g.beginPath();g.arc(x*cw+cw/2,y*ch+ch/2,Math.min(cw,ch)*.34,0,TAU);g.fill()}}}
+$('#lProj').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;fProj=b.dataset.p;renderLib()});
+$('#lTags').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t,i=fTags.indexOf(t);i>=0?fTags.splice(i,1):fTags.push(t);renderLib()});
+$('#q').addEventListener('input',()=>{fq=$('#q').value;renderLib()});
+$('#list').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const t=LIB.find(x=>x.id==r.dataset.id);if(t)openTake(t)});
+const fileName=t=>(t.name||'take').replace(/[^A-Za-z0-9 ._-]+/g,'').trim().replace(/\s+/g,'-')+'.wav';
+async function fileOf(t){const r=await getPcm(t.id);if(!r)return null;return new File([wav(processed(r.pcm,t.clean),t.sr)],fileName(t),{type:'audio/wav'})}
+press($('#expAll'),async()=>{const L=filtered();if(!L.length){toast('NOTHING TO EXPORT');return}toast('PREPARING '+L.length);const F=[];for(const t of L)F.push(await fileOf(t));share(F,'Temari Field')});
+/* ---------- take sheet ---------- */
+let T=null,buf=null,bufKey='',play=null,playOff=0;const tw=Dots($('#tw'),{round:false,n:56});
+async function openTake(t){T=t;stopPlay();playOff=0;$('#tName').value=t.name;const d=new Date(t.created);
+  $('#tMeta').textContent=`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} ${hhmm(t.created)} · ${mmss(t.dur)} · ${t.sr/1000}KHZ${t.lat!=null?` · ${t.lat}, ${t.lon}`:''}${t.marks&&t.marks.length?` · ${t.marks.length} MARKS`:''}`;
+  $('#tNote').value=t.note||'';renderTake();$('#sheet').classList.add('on');requestAnimationFrame(()=>{tw.resize()})}
+function renderTake(){if(!T)return;$('#tClean').classList.toggle('on',T.clean);$('#tStar').classList.toggle('on',T.star);
+  $('#tProj').innerHTML=projChips(T.project);$('#tTags').innerHTML=tagChips(T.tags);$('#tPlay').textContent=play?'Pause':'Play'}
+async function getBuf(){const key=T.id+':'+T.clean;if(buf&&bufKey===key)return buf;const r=await getPcm(T.id);if(!r)return null;const x=processed(r.pcm,T.clean);initAudio();
+  buf=ctx.createBuffer(1,x.length,T.sr);buf.getChannelData(0).set(x);bufKey=key;return buf}
+async function startPlay(){const b=await getBuf();if(!b)return;stopPlay();const s=ctx.createBufferSource();s.buffer=b;s.connect(A.out);const off=playOff>=b.duration-.05?0:playOff;s.start(0,off);play={s,t0:ctx.currentTime-off};s.onended=()=>{if(play&&play.s===s){playOff=0;play=null;renderTake()}};renderTake()}
+function stopPlay(){if(play){const p=play;play=null;playOff=ctx.currentTime-p.t0;try{p.s.stop()}catch(e){}}if(T)renderTake()}
+const pos=()=>play?ctx.currentTime-play.t0:playOff;
+function drawTake(now){if(!T||!tw.G||!$('#sheet').classList.contains('on'))return;tw.clear();const R=tw.rows,mid=Math.floor(R/2),half=mid-1,n=tw.n,p=pos()/T.dur;
+  for(let x=0;x<n;x++){const v=Math.pow(T.env[Math.floor(x/n*64)]||0,.6),h=Math.round(v*half);for(let y=-h;y<=h;y++)tw.P(x,mid+y,x/n<=p?1:5,x/n<=p?1:.6);if(!h)tw.P(x,mid,5,.3)}
+  for(const m of T.marks||[]){const x=m/T.dur*n;tw.P(x,0,4,1);tw.P(x,R-1,4,1)}const hx=p*n;for(let y=0;y<R;y++)tw.P(hx,y,4,.9);tw.paint()}
+(function loop(now){requestAnimationFrame(loop);drawTake(now)})();
+$('#tw').addEventListener('pointerdown',e=>{if(!T)return;const r=e.currentTarget.getBoundingClientRect();playOff=clamp((e.clientX-r.left)/r.width,0,1)*T.dur;if(play)startPlay()});
+press($('#tPlay'),()=>{play?stopPlay():startPlay()});
+press($('#tClean'),()=>{T.clean=!T.clean;saveMeta(T);const was=!!play;stopPlay();renderTake();if(was)startPlay()});
+press($('#tStar'),()=>{T.star=!T.star;saveMeta(T);renderTake();renderLib()});
+$('#tProj').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;T.project=b.dataset.p;saveMeta(T);renderTake();renderLib()});
+$('#tTags').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t,i=T.tags.indexOf(t);i>=0?T.tags.splice(i,1):T.tags.push(t);saveMeta(T);renderTake();renderLib()});
+function closeTake(){if(!T)return;const nm=$('#tName').value.trim().toUpperCase();if(nm)T.name=nm;T.note=$('#tNote').value.trim();saveMeta(T);stopPlay();T=null;buf=null;$('#sheet').classList.remove('on');document.activeElement&&document.activeElement.blur();renderLib()}
+press($('#tOk'),closeTake);
+press($('#tExp'),async()=>{const nm=$('#tName').value.trim().toUpperCase();if(nm)T.name=nm;share([await fileOf(T)],T.name)});
+hold($('#tDel'),700,()=>toast('HOLD TO DELETE'),async()=>{const id=T.id;stopPlay();await del(id);LIB=LIB.filter(x=>x.id!==id);T=null;$('#sheet').classList.remove('on');renderLib();toast('DELETED')});
+/* ---------- keys ---------- */
+press($('#rec'),()=>{REC?stopRec():startRec()});
+press($('#mark'),mark);
+press($('#clean'),()=>{C.clean=!C.clean;save();renderRec();toast(C.clean?'CLEAN ON · NEW TAKES':'CLEAN OFF · NEW TAKES')});
+knob($('#gain'),()=>C.gain,v=>{C.gain=v;save();if(gainN)gainN.gain.setTargetAtTime(gainVal(),ctx.currentTime,.03)},()=>toast('GAIN '+(C.gain>=.6?'+':'')+Math.round((C.gain-.6)*40)+' DB'));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();REC?stopRec():startRec()}else if(e.key==='m')mark()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&REC)stopRec()});
+tabs(v=>{if(v==='L')renderLib()});
+fit($('#dev'),380,740,()=>{scr.resize();tw.resize()});
+document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume()},true);
+renderRec();loadLib();intro.start();requestAnimationFrame(draw);
+window.__fl={get C(){return C},get LIB(){return LIB}};
+</script>
+</body>
+</html>
