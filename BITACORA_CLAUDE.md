@@ -25,6 +25,7 @@ Reconstruida a partir del historial de git (hora de España). Las entradas anter
 - 07/12/2026 11:26 · Add Temari v2: alternative version with the polish audit applied
 - 07/12/2026 11:50 · v2: places as LED labels; Back key shows the tab name
 - 07/12/2026 13:08 · v2: Wind mode, an endless 1/f nature melody you can steer
+- 12/12/2026 03:30 · v3 (TM-3 "one sound") en `v3/`: concepto en v3/CONCEPT.md; un sonido, tres partes (Pulse, Notes, Cloud), bucle de 2 compases que graba lo que tocas, Undo, 4 mandos (Space, Age, Tone, Tempo), Vibe, Tape (exporta 4 vueltas), Sample con micro (mantener). Probado en Chromium con iPhone emulado y micro falso, vertical y horizontal, consola limpia. Falta: probar en iPhone real.
 
 ## Notas
 - `v2/` es una copia para comparar; la original se mantiene hasta que Alberto elija.
