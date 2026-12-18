@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="theme-color" content="#101112">
+<title>Temari Focus</title>
+<link rel="apple-touch-icon" href="../icon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Doto:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E6%89%8B%E6%AF%AC&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../series/temari.css">
+<style>
+.goalbar{display:flex;gap:3px;margin-top:8px}.goalbar i{width:7px;height:7px;border-radius:50%;background:#34373a}.goalbar i.on{background:#eeece6;box-shadow:0 0 5px rgba(255,255,255,.5)}
+.navrow{display:flex;align-items:center;justify-content:space-between}
+.navrow .lab{font:800 14px/1 Doto,monospace;color:#202123}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px 0;padding:10px 8px}
+.cal b{font:600 7px/1 Inter,sans-serif;letter-spacing:.14em;color:#6d7176;text-align:center;padding-bottom:4px}
+.cd{position:relative;height:36px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#8b9095;font:800 10px/1 Doto,monospace}
+.cd span{position:absolute;inset:6px;margin:auto;width:24px;height:24px;border-radius:50%;background:rgba(238,236,230,var(--a,0));box-shadow:0 0 calc(var(--a,0)*9px) rgba(238,236,230,var(--a,0))}
+.cd em{position:relative;font-style:normal}.cd.hot em{color:#151618}
+.cd.today span{outline:1.5px solid var(--red);outline-offset:1px}.cd.sel span{outline:1.5px solid #eeece6;outline-offset:3px}.cd.out{opacity:.25}
+.chart{height:150px;padding:10px}
+.lrow{display:flex;align-items:center;gap:10px;padding:7px 2px}.lrow .bar2{flex:1;display:flex;gap:2px}.lrow .bar2 i{width:5px;height:5px;border-radius:50%;background:#2e3134}.lrow .bar2 i.on{background:var(--c)}
+.stats{display:flex;justify-content:space-between;padding:2px 4px 8px}.stats div{text-align:center}.stats small{display:block;font:600 7px/1 Inter,sans-serif;letter-spacing:.16em;color:#6d7176;margin-top:6px}
+#vT .chips{justify-content:center}
+</style>
+</head>
+<body>
+<div class="dev" id="dev">
+  <div class="head"><div class="brand"><b>temari</b><i>focus</i></div><div class="kj">手毬</div></div>
+  <div class="tabs"><button class="tab on" data-v="T">Timer</button><button class="tab" data-v="D">Today</button><button class="tab" data-v="W">Week</button><button class="tab" data-v="M">Month</button></div>
+
+  <div class="view on" data-v="T" id="vT">
+    <div class="bezel"><div class="glass"><canvas id="cv"></canvas></div></div>
+    <div class="chips" id="labels"></div>
+    <div class="chips" id="sounds"></div>
+  </div>
+
+  <div class="view" data-v="D">
+    <div class="lcd"><div class="navrow" style="color:inherit"><span id="dDate"></span><span id="dTot"></span></div><div class="goalbar" id="dGoal"></div><div class="dim" id="dGoalT" style="font-size:11px;margin-top:7px"></div></div>
+    <div class="lcd list" id="dList"></div>
+  </div>
+
+  <div class="view" data-v="W">
+    <div class="navrow"><button class="chip" id="wPrev">‹</button><span class="lab" id="wLab"></span><button class="chip" id="wNext">›</button></div>
+    <div class="lcd chart"><canvas id="wcv"></canvas></div>
+    <div class="lcd list" id="wList"></div>
+    <div class="bar"><button class="k sm" id="csv">Export CSV</button></div>
+  </div>
+
+  <div class="view" data-v="M">
+    <div class="navrow"><button class="chip" id="mPrev">‹</button><span class="lab" id="mLab"></span><button class="chip" id="mNext">›</button></div>
+    <div class="lcd cal" id="cal"></div>
+    <div class="lcd list" id="mList"></div>
+  </div>
+
+  <div class="bar">
+    <div class="kn" id="vol"><div class="kc"><i></i></div><div class="lbl">Sound</div></div>
+    <button class="k" id="note"><span class="led"></span>Note</button>
+    <button class="k" id="stop"><span class="led"></span>Stop</button>
+    <button class="big" id="go">Start</button>
+  </div>
+
+  <div class="sheet" id="sheet">
+    <div class="navrow"><span id="shT"></span><span class="dim" id="shM"></span></div>
+    <div class="scroll">
+      <h3>Note</h3><div class="field"><textarea id="shNote" placeholder="what did you do?"></textarea></div>
+      <h3>Label</h3><div class="chips" id="shLab"></div>
+    </div>
+    <div class="bar"><button class="k" id="shDel">Hold: delete</button><button class="k" id="shBrk">Break 5</button><button class="k dark" id="shOk">Save</button></div>
+  </div>
+</div>
+<script src="../series/temari.js"></script>
+<script>
+'use strict';
+const {$,$$,clamp,TAU,CSS,Dots,Intro,bell,temari,makeIR,press,hold,fit,knob,share,pad,mmss,hm,dayKey,hhmm,DAYS,MONTHS,esc,toast,tabs}=TM;
+/* ---------- data ---------- */
+const LS='temari-focus';
+let D={sessions:[],labels:[{n:'WORK',c:1},{n:'STUDY',c:2},{n:'CREATE',c:4},{n:'READ',c:3},{n:'MOVE',c:6}],label:0,dur:25,sound:'rain',vol:.6,goal:120,run:null};
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&Array.isArray(o.sessions))D=Object.assign(D,o)}catch(e){}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}};
+const lab=i=>D.labels[i]||D.labels[0];
+const colOf=n=>{const l=D.labels.find(x=>x.n===n);return l?l.c:5};
+const elapsed=()=>D.run?D.run.acc+(D.run.at?Date.now()-D.run.at:0):0;
+const dayMin=k=>D.sessions.filter(s=>dayKey(s.start)===k).reduce((a,s)=>a+s.min,0);
+/* ---------- audio ---------- */
+let ctx=null,A={};const SND={rain:'../rain.mp3',river:'../river.mp3',forest:'../nature.mp3'},BUF={};let layer=null,bellT=null;
+function initAudio(){if(ctx){if(ctx.state!=='running')ctx.resume();return}const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();
+  A.out=ctx.createGain();A.out.gain.value=.9;A.out.connect(ctx.destination);A.bus=ctx.createGain();A.bus.gain.value=0;A.bus.connect(A.out);
+  A.rv=ctx.createConvolver();A.rv.buffer=makeIR(ctx,4);A.rvG=ctx.createGain();A.rvG.gain.value=.55;A.rv.connect(A.rvG);A.rvG.connect(A.bus);
+  A.dry=ctx.createGain();A.dry.gain.value=.7;A.dry.connect(A.bus);A.rvIn=ctx.createGain();A.rvIn.connect(A.rv);
+  const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start()}
+async function load(k){if(BUF[k]||!SND[k])return BUF[k];try{const r=await fetch(SND[k]);if(!r.ok)return null;const ab=await r.arrayBuffer();BUF[k]=await new Promise((ok,no)=>ctx.decodeAudioData(ab,ok,no))}catch(e){}return BUF[k]}
+async function soundOn(){if(!ctx)return;soundOff(.4);const k=D.sound,t=ctx.currentTime;A.bus.gain.cancelScheduledValues(t);A.bus.gain.setTargetAtTime(D.vol,t,1.2);
+  if(k==='bells'){bellLoop();return}if(k==='off')return;const b=await load(k);if(!b||!D.run||!D.run.at||D.sound!==k)return;
+  const src=ctx.createBufferSource(),g=ctx.createGain();src.buffer=b;src.loop=true;g.gain.value=0;src.connect(g);g.connect(A.dry);src.start();g.gain.setTargetAtTime(.8,ctx.currentTime,1.5);layer={src,g}}
+function soundOff(tc=.8){clearTimeout(bellT);bellT=null;if(!ctx)return;if(layer){const l=layer;layer=null;l.g.gain.setTargetAtTime(0,ctx.currentTime,tc);setTimeout(()=>{try{l.src.stop()}catch(e){}},tc*6000)}}
+const PENT=[523.25,587.33,659.25,783.99,880,1046.5,1174.66];
+function bellLoop(){if(!ctx||!D.run||!D.run.at)return;const f=PENT[Math.floor(Math.random()*PENT.length)]*(Math.random()<.3?.5:1);bell(ctx,A.rvIn,f,ctx.currentTime+.02,.12+Math.random()*.1,3);bell(ctx,A.dry,f,ctx.currentTime+.02,.05,2.5);ripple=performance.now();
+  bellT=setTimeout(bellLoop,2200+Math.random()*4800)}
+function endBells(){if(!ctx)return;A.bus.gain.cancelScheduledValues(ctx.currentTime);A.bus.gain.setValueAtTime(Math.max(.5,D.vol),ctx.currentTime);[0,1,2].forEach(i=>bell(ctx,A.rvIn,[783.99,659.25,523.25][i],ctx.currentTime+.05+i*.5,.35,4));
+  if(navigator.vibrate)navigator.vibrate([120,80,120])}
+/* ---------- timer ---------- */
+function setGo(){const b=$('#go');b.textContent=!D.run?'Start':D.run.at?'Pause':'Resume';b.classList.toggle('live',!!(D.run&&D.run.at));$('#stop').classList.toggle('on',!!D.run)}
+function go(){initAudio();if(!D.run){D.run={start:Date.now(),acc:0,at:Date.now(),dur:D.dur,label:D.label,brk:false};soundOn()}
+  else if(D.run.at){D.run.acc+=Date.now()-D.run.at;D.run.at=null;soundOff()}else{D.run.at=Date.now();soundOn()}save();setGo()}
+function finish(done){if(!D.run)return;const r=D.run,ms=elapsed();D.run=null;soundOff(1.2);setGo();
+  if(done)endBells();
+  if(r.brk){save();toast(done?'BREAK OVER':'BREAK STOPPED');return}
+  if(ms<60000){save();toast('UNDER 1 MIN · NOT SAVED');return}
+  const s={id:Date.now(),start:r.start,end:Date.now(),min:Math.round(ms/6000)/10,label:lab(r.label).n,note:D.pend||''};D.pend='';D.sessions.push(s);save();renderAll();
+  openSheet(s,true)}
+function tickTimer(){if(D.run&&D.run.at&&elapsed()>=D.run.dur*60000)finish(true)}
+/* ---------- screen ---------- */
+const scr=Dots($('#cv')),intro=Intro(scr);let ripple=-1e9;const PRT=[];
+intro.onChime=()=>{initAudio();temari(ctx,A.out)};
+function draw(now){requestAnimationFrame(draw);tickTimer();if(!scr.G)return;scr.clear();
+  if(!intro.draw(now)){const c=20,run=D.run,L=lab(run?run.label:D.label),col=run&&run.brk?3:L.c,dur=run?run.dur:D.dur;
+    const left=run?Math.max(0,dur*60-elapsed()/1000):dur*60,frac=run?left/(dur*60):dur/90,paused=run&&!run.at,blink=paused?(Math.sin(now/220)>0?1:.25):1;
+    for(let i=0;i<60;i++){const[x,y]=scr.polar(i/60,.95),on=i/60<frac;scr.P(x,y,on?col:5,on?(run?blink:.55):.14)}
+    if(run&&run.at){const[x,y]=scr.polar(frac,.95);scr.P(x,y,4,.6+.4*Math.sin(now/180))}
+    /* ambience */
+    if(run&&run.at){const s=D.sound;if(s==='rain'&&Math.random()<.35)PRT.push({x:6+Math.random()*29,y:5,vx:0,vy:.25+Math.random()*.15,c:2,a:.6,l:0});
+      if(s==='river'&&Math.random()<.25)PRT.push({x:3,y:24+Math.random()*10,vx:.18+Math.random()*.1,vy:0,c:2,a:.5,l:0});
+      if(s==='forest'&&Math.random()<.08)PRT.push({x:7+Math.random()*27,y:6+Math.random()*28,vx:0,vy:0,c:3,a:0,l:1});
+      if(s==='bells'){const e=(now-ripple)/1800;if(e<1)scr.ring(c,c,4+e*13,1,.35*(1-e))}}
+    for(let i=PRT.length-1;i>=0;i--){const p=PRT[i];p.x+=p.vx;p.y+=p.vy;if(p.l){p.l+=.012;p.a=Math.sin(Math.min(1,p.l-1)*Math.PI)*.8}else p.a*=.992;
+      scr.P(p.x,p.y,p.c,p.a);if(p.y>36||p.x>38||p.l>2||p.a<.05)PRT.splice(i,1)}
+    scr.ctxt(run&&run.brk?'BREAK':L.n,9,col,1);
+    scr.ctxt(mmss(left),15,1,blink,2,1);
+    const today=dayMin(dayKey(Date.now()))+(run&&!run.brk?elapsed()/60000:0);scr.ctxt(hm(today),28,5,.9);
+    const g=Math.min(1,today/D.goal);for(let i=0;i<13;i++)scr.P(14+i,34,i/13<g?4:5,i/13<g?1:.25)}
+  scr.paint()}
+/* drag around the ring to set the time */
+(()=>{const cv=$('#cv');let on=false;const set=e=>{const r=cv.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;let a=Math.atan2(dx,-dy)/TAU;if(a<0)a+=1;
+    const m=clamp(Math.round(a*90/5)*5,5,90);if(m!==D.dur){D.dur=m;save();if(navigator.vibrate)navigator.vibrate(5)}};
+  cv.addEventListener('pointerdown',e=>{if(intro.tap())return;if(D.run)return;on=true;cv.setPointerCapture(e.pointerId);set(e)});
+  cv.addEventListener('pointermove',e=>{if(on)set(e)});['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>on=false))})();
+/* ---------- chips ---------- */
+function renderChips(){$('#labels').innerHTML=D.labels.map((l,i)=>`<button class="chip${i===D.label?' on':''}" data-i="${i}" style="--c:${CSS[l.c]}"><i></i>${esc(l.n)}</button>`).join('')+'<button class="chip add" id="addL">+</button>';
+  $('#sounds').innerHTML=['rain','river','forest','bells','off'].map(s=>`<button class="chip${s===D.sound?' on':''}" data-s="${s}">${s}</button>`).join('')}
+$('#labels').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b)return;e.preventDefault();
+  if(b.id==='addL'){const n=(prompt('New label')||'').trim().toUpperCase().slice(0,10);if(n&&!D.labels.some(l=>l.n===n)){D.labels.push({n,c:[1,2,4,3,6][D.labels.length%5]});D.label=D.labels.length-1;save()}renderChips();return}
+  D.label=+b.dataset.i;if(D.run&&!D.run.brk)D.run.label=D.label;save();renderChips()});
+$('#sounds').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b)return;e.preventDefault();D.sound=b.dataset.s;save();renderChips();initAudio();if(D.run&&D.run.at)soundOn()});
+/* ---------- sheet (note + edit) ---------- */
+let editing=null,fresh=false,shLabel='';
+function openSheet(s,isNew){editing=s;fresh=!!isNew;shLabel=s?s.label:lab(D.label).n;
+  $('#shT').textContent=s?`${s.label} · ${hhmm(s.start)}`:`${lab(D.run?D.run.label:D.label).n} · NOW`;$('#shM').textContent=s?hm(s.min):'';
+  $('#shNote').value=s?s.note||'':D.pend||'';$('#shDel').style.display=s&&!isNew?'':'none';$('#shBrk').style.display=isNew?'':'none';
+  $('#shLab').innerHTML=D.labels.map(l=>`<button class="chip${l.n===shLabel?' on':''}" data-n="${esc(l.n)}" style="--c:${CSS[l.c]}"><i></i>${esc(l.n)}</button>`).join('');
+  $('#sheet').classList.add('on')}
+function closeSheet(){$('#sheet').classList.remove('on');$('#shNote').blur();editing=null}
+$('#shLab').addEventListener('pointerdown',e=>{const b=e.target.closest('.chip');if(!b)return;e.preventDefault();shLabel=b.dataset.n;$$('#shLab .chip').forEach(x=>x.classList.toggle('on',x===b))});
+press($('#shOk'),()=>{const t=$('#shNote').value.trim();if(editing){editing.note=t;editing.label=shLabel}else{D.pend=t;if(D.run&&!D.run.brk){const i=D.labels.findIndex(l=>l.n===shLabel);if(i>=0)D.run.label=i}}save();closeSheet();renderAll();toast('SAVED')});
+hold($('#shDel'),600,()=>toast('HOLD TO DELETE'),()=>{if(!editing)return;D.sessions=D.sessions.filter(s=>s!==editing);save();closeSheet();renderAll();toast('DELETED')});
+press($('#shBrk'),()=>{$('#shOk').dispatchEvent(new PointerEvent('pointerdown'));initAudio();D.run={start:Date.now(),acc:0,at:Date.now(),dur:5,label:D.label,brk:true};save();setGo();soundOn();showTab('T')});
+/* ---------- keys ---------- */
+press($('#go'),go);
+press($('#stop'),()=>{if(D.run)finish(false)});
+press($('#note'),()=>{if(D.run&&!D.run.brk)openSheet(null);else{const k=dayKey(Date.now()),last=D.sessions.filter(s=>dayKey(s.start)===k).pop();if(last)openSheet(last);else toast('NO SESSION YET')}});
+knob($('#vol'),()=>D.vol,v=>{D.vol=v;save();if(ctx&&D.run&&D.run.at)A.bus.gain.setTargetAtTime(v,ctx.currentTime,.05)},()=>toast('SOUND '+Math.round(D.vol*100)));
+document.addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT')return;if(e.key===' '){e.preventDefault();go()}});
+/* ---------- today ---------- */
+const sessRow=s=>`<div class="row" data-id="${s.id}"><span class="dot" style="--c:${CSS[colOf(s.label)]}"></span><div class="grow"><div class="t">${hhmm(s.start)}–${hhmm(s.end)} ${esc(s.label)}</div>${s.note?`<div class="s">${esc(s.note)}</div>`:''}</div><span>${hm(s.min)}</span></div>`;
+function dayList(k){const L=D.sessions.filter(s=>dayKey(s.start)===k);return L.length?L.slice().reverse().map(sessRow).join(''):'<div class="empty">no sessions</div>'}
+function renderToday(){const now=new Date(),k=dayKey(now),tot=dayMin(k);$('#dDate').textContent=`${DAYS[now.getDay()]} ${now.getDate()} ${MONTHS[now.getMonth()]}`;$('#dTot').textContent=hm(tot);
+  const n=24,f=Math.min(1,tot/D.goal);$('#dGoal').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i/n<f?'on':''}"></i>`).join('');$('#dGoalT').textContent=`GOAL ${hm(D.goal)} · ${Math.round(tot/D.goal*100)}% · TAP TO CHANGE`;
+  $('#dList').innerHTML=dayList(k)}
+$('#dGoal').parentElement.addEventListener('pointerdown',()=>{const G=[60,90,120,180,240,360],i=G.indexOf(D.goal);D.goal=G[(i+1)%G.length];save();renderToday()});
+['#dList','#mList'].forEach(id=>$(id).addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const s=D.sessions.find(x=>x.id==r.dataset.id);if(s)openSheet(s)}));
+/* ---------- week ---------- */
+let wOff=0;const wcv=Dots($('#wcv'),{round:false,n:41});
+const monday=off=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)+off*7);return d};
+function renderWeek(){const m=monday(wOff),days=[...Array(7)].map((_,i)=>{const d=new Date(m);d.setDate(m.getDate()+i);return d});
+  $('#wLab').textContent=wOff===0?'THIS WEEK':`${days[0].getDate()} ${MONTHS[days[0].getMonth()]} – ${days[6].getDate()} ${MONTHS[days[6].getMonth()]}`;
+  const per=days.map(d=>D.sessions.filter(s=>dayKey(s.start)===dayKey(d)));const tot=per.map(L=>L.reduce((a,s)=>a+s.min,0));const week=tot.reduce((a,b)=>a+b,0);
+  if(wcv.G){wcv.clear();const R=wcv.rows,top=1,base=R-8,H=base-top,mx=Math.max(D.goal,...tot,1);
+    const gy=Math.round(base-D.goal/mx*H);for(let x=0;x<41;x+=2)wcv.P(x,gy,5,.35);
+    days.forEach((d,i)=>{const x0=1+i*6;let y=base;const L=per[i];const by={};L.forEach(s=>by[s.label]=(by[s.label]||0)+s.min);
+      Object.entries(by).forEach(([n,mn])=>{const h=Math.round(mn/mx*H),c=colOf(n);for(let k=0;k<h;k++){for(let u=0;u<4;u++)wcv.P(x0+u,y-k,c,1)}y-=h});
+      if(!L.length)for(let u=0;u<4;u++)wcv.P(x0+u,base,5,.3);
+      wcv.txt('MTWTFSS'[i],x0+1,base+2,dayKey(d)===dayKey(Date.now())?4:5,1)});wcv.paint()}
+  const by={};D.sessions.filter(s=>{const t=s.start;return t>=m.getTime()&&t<m.getTime()+7*864e5}).forEach(s=>by[s.label]=(by[s.label]||0)+s.min);
+  let streak=0;for(let i=0;i<400;i++){const d=new Date();d.setDate(d.getDate()-i);if(dayMin(dayKey(d))>0)streak++;else if(i>0)break}
+  const mxL=Math.max(1,...Object.values(by));
+  $('#wList').innerHTML=`<div class="stats"><div>${hm(week)}<small>TOTAL</small></div><div>${hm(week/7)}<small>PER DAY</small></div><div>${streak}<small>DAY STREAK</small></div></div>`+
+    (Object.keys(by).length?Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,mn])=>`<div class="lrow"><span class="dot" style="--c:${CSS[colOf(n)]}"></span><span style="width:62px">${esc(n)}</span><span class="bar2" style="--c:${CSS[colOf(n)]}">${Array.from({length:16},(_,i)=>`<i class="${i/16<mn/mxL?'on':''}"></i>`).join('')}</span><span>${hm(mn)}</span></div>`).join(''):'<div class="empty">no sessions this week</div>')}
+press($('#wPrev'),()=>{wOff--;renderWeek()});press($('#wNext'),()=>{if(wOff<0){wOff++;renderWeek()}});
+press($('#csv'),()=>{const rows=[['date','start','end','minutes','label','note']].concat(D.sessions.map(s=>[dayKey(s.start),hhmm(s.start),hhmm(s.end),s.min,s.label,'"'+(s.note||'').replace(/"/g,'""')+'"']));
+  share([new File([rows.map(r=>r.join(',')).join('\n')],'temari-focus.csv',{type:'text/csv'})],'Temari Focus')});
+/* ---------- month ---------- */
+let mOff=0,sel=dayKey(Date.now());
+function renderMonth(){const b=new Date();b.setDate(1);b.setMonth(b.getMonth()+mOff);const y=b.getFullYear(),mo=b.getMonth();$('#mLab').textContent=`${MONTHS[mo]} ${y}`;
+  const first=(b.getDay()+6)%7,days=new Date(y,mo+1,0).getDate(),tk=dayKey(Date.now());let h=['M','T','W','T','F','S','S'].map(d=>`<b>${d}</b>`).join('');
+  for(let i=0;i<first;i++)h+='<span></span>';
+  for(let d=1;d<=days;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d),mn=dayMin(k),a=mn?Math.min(1,.25+mn/D.goal*.75):0;
+    h+=`<button class="cd${k===tk?' today':''}${k===sel?' sel':''}${a>.55?' hot':''}" data-k="${k}" style="--a:${a.toFixed(2)}"><span></span><em>${d}</em></button>`}
+  $('#cal').innerHTML=h;const sd=new Date(sel+'T12:00');$('#mList').innerHTML=`<div class="row"><div class="grow">${DAYS[sd.getDay()]} ${sd.getDate()} ${MONTHS[sd.getMonth()]}</div><span>${hm(dayMin(sel))}</span></div>`+dayList(sel)}
+$('#cal').addEventListener('pointerdown',e=>{const c=e.target.closest('.cd');if(!c)return;sel=c.dataset.k;renderMonth()});
+press($('#mPrev'),()=>{mOff--;renderMonth()});press($('#mNext'),()=>{if(mOff<0){mOff++;renderMonth()}});
+/* ---------- wiring ---------- */
+let curTab='T';function showTab(v){$$('.tab').forEach(x=>x.classList.toggle('on',x.dataset.v===v));$$('.view').forEach(x=>x.classList.toggle('on',x.dataset.v===v));curTab=v;renderAll()}
+tabs(v=>{curTab=v;renderAll()});
+function renderAll(){renderChips();if(curTab==='D')renderToday();if(curTab==='W'){wcv.resize();renderWeek()}if(curTab==='M')renderMonth()}
+fit($('#dev'),380,740,()=>{scr.resize();wcv.resize();renderAll()});
+document.addEventListener('pointerdown',()=>{if(ctx&&ctx.state!=='running')ctx.resume()},true);
+setGo();renderAll();intro.start();requestAnimationFrame(draw);
+window.__f={get D(){return D}};
+</script>
+</body>
+</html>
