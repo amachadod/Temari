@@ -1,0 +1,214 @@
+/* Temari · app.js: the object, the gestures, the shelf */
+(function () {
+'use strict';
+const E = window.TEMARI, S = E.S, D = window.DSP, B = window.BALL, W = window.WORDS, { clamp } = D, TAU = Math.PI * 2;
+const $ = s => document.querySelector(s), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }, wait = ms => new Promise(r => setTimeout(r, ms));
+const dev = $('#dev'), cv = $('#cv'), cg = cv.getContext('2d'), calmMotion = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const buzz = n => { try { navigator.vibrate && navigator.vibrate(n || 5); } catch (e) {} };
+
+/* ---------- controls built from data ---------- */
+const TH = [['air', 'Air', 'var(--blu)'], ['touch', 'Touch', '#fff6e4'], ['sound', 'Sound', '#ff4331'], ['photo', 'Photo', '#f9bd22']];
+const KN = [['space', 'Space', ''], ['warm', 'Warm', ''], ['calm', 'Calm', 'b']];
+$('#threads').innerHTML = TH.map(t => `<button class="th" data-t="${t[0]}" data-h="${t[0] === 'air' ? 'air' : 'th_' + t[0]}" style="--c:${t[2]}"><i></i>${t[1]}<s></s></button>`).join('');
+const ticks = [...Array(11)].map((_, i) => { const a = (-135 + i * 27) * Math.PI / 180; return `<circle cx="${(50 + 47 * Math.sin(a)).toFixed(1)}" cy="${(50 - 47 * Math.cos(a)).toFixed(1)}" r="1.9"/>`; }).join('');
+$('#knobs').innerHTML = KN.map(k => `<div class="kn ${k[2]}" data-k="${k[0]}" data-h="${k[0]}" role="slider" tabindex="0" aria-label="${k[1]}" aria-valuemin="0" aria-valuemax="100"><div class="d"><svg viewBox="0 0 100 100" aria-hidden="true">${ticks}</svg><div class="c"></div></div><b>${k[1]}</b></div>`).join('');
+
+/* fit the object to the phone */
+let sc = 1, wide = false;
+function fit() {
+  const st = $('#stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; wide = w > h * 1.25 && h < 620; dev.classList.toggle('wide', wide); let W0 = 374, H0;
+  if (wide) { W0 = 804; H0 = 366; sc = Math.min((w - 12) / W0, (h - 12) / H0); }
+  else { const m = w < 500 ? 12 : 40; H0 = clamp((h - m) / ((w - m) / W0), 612, 828); sc = Math.min((w - m) / W0, (h - m) / H0, 1.35); if (w >= 500) { H0 = 828; sc = Math.min((h - m) / H0, 1.2); } }
+  const k = wide ? 0 : clamp((H0 - 640) / 188, -.15, 1); dev.style.setProperty('--k', k); dev.style.height = H0 + 'px'; dev.style.transform = `scale(${sc}) translate(-50%,-50%)`;
+  const p = $('#plate'), rs = Math.floor(Math.min(p.clientWidth - 22, p.clientHeight - 45)); dev.style.setProperty('--rs', rs + 'px'); const px = Math.round((rs - 24) * sc * Math.min(3, devicePixelRatio || 1)); if (cv.width !== px) cv.width = cv.height = px;
+}
+/* bead-blasted metal: a small tile of very quiet noise */
+(function () { const c = el('canvas'), n = 128; c.width = c.height = n; const g = c.getContext('2d'), d = g.createImageData(n, n), r = D.rng(3); for (let i = 0; i < n * n; i++) { const v = r(); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v > .5 ? 255 : 0; d.data[i * 4 + 3] = Math.abs(v - .5) * 30; } g.putImageData(d, 0, 0); dev.style.setProperty('--grain', `url(${c.toDataURL()}) 0 0/64px 64px`); })();
+
+/* ---------- memory of the session ---------- */
+const store = { db: null, open() { return this.db || (this.db = new Promise((ok, no) => { if (!window.indexedDB) return no(new Error('noidb')); const r = indexedDB.open('temari5', 1); r.onupgradeneeded = () => { r.result.createObjectStore('pieces', { keyPath: 'id' }); r.result.createObjectStore('state'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async run(s, m, f) { const d = await this.open(); return new Promise((ok, no) => { const t = d.transaction(s, m), q = f(t.objectStore(s)); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } };
+const to16 = x => { const y = new Int16Array(x.length); for (let i = 0; i < x.length; i++) y[i] = clamp(x[i], -1, 1) * 32767; return y; }, from16 = y => { const x = new Float32Array(y.length); for (let i = 0; i < y.length; i++) x[i] = y[i] / 32767; return x; };
+const recipe = () => ({ mood: S.mood, turn: S.turn, space: S.space, warm: S.warm, calm: S.calm, vol: { ...S.vol }, mute: { ...S.mute }, touch: S.touch.map(q => ({ k: q.k, r: q.r })), sound: S.sound && { y: to16(S.sound.y), sr: S.sound.sr, pitch: S.sound.pitch, notes: S.sound.notes.map(q => ({ k: q.k, r: q.r, at: q.at })) }, photo: S.photo && { tex: Uint8Array.from(S.photo.tex, v => v * 255), n: S.photo.n, notes: S.photo.notes.map(q => ({ k: q.k, r: q.r })) } });
+function use(r) { ['mood', 'turn', 'space', 'warm', 'calm'].forEach(k => { if (r[k] != null) S[k] = r[k]; }); Object.assign(S.vol, r.vol); Object.assign(S.mute, r.mute); S.touch = (r.touch || []).map(q => ({ ...q, skip: 0 })); S.sound = r.sound ? { ...r.sound, y: from16(r.sound.y) } : null; S.photo = r.photo ? { ...r.photo, tex: Float32Array.from(r.photo.tex, v => v / 255) } : null; }
+let sT = 0, loaded = false; const save = () => { if (!loaded) return; clearTimeout(sT); sT = setTimeout(() => store.run('state', 'readwrite', s => s.put(recipe(), 'now')).catch(() => {}), 700); };
+
+/* ---------- small talk ---------- */
+let tT = 0; const toast = (x, ms = 2600, head) => { const t = $('#toast'); t.textContent = ''; if (head) t.append(el('b', '', head)); t.append(x); t.classList.add('on'); clearTimeout(tT); if (ms) tT = setTimeout(() => t.classList.remove('on'), ms); };
+const hush = () => { clearTimeout(tT); $('#toast').classList.remove('on'); };
+let word = null; const say = (s, c) => { word = { s, t: performance.now(), c: c || B.COL.ink }; };
+const secs = s => { s = Math.round(s); return s < 60 ? s + ' s' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* ---------- state on the outside ---------- */
+let mode = 'ball', shelfN = 0;
+function ui() {
+  TH.forEach(([k]) => { const e = $(`.th[data-t=${k}]`), has = k === 'air' || (k === 'touch' ? S.touch.length : S[k]); e.classList.toggle('has', !!has); e.classList.toggle('off', !!S.mute[k]); e.style.setProperty('--v', S.vol[k]); e.setAttribute('aria-label', `${k}, ${Math.round(S.vol[k] * 100)}%`); e.setAttribute('aria-pressed', !S.mute[k]); });
+  KN.forEach(([k]) => { const e = $(`.kn[data-k=${k}]`); e.style.setProperty('--a', (-135 + 270 * S[k]) + 'deg'); e.setAttribute('aria-valuenow', Math.round(S[k] * 100)); e.querySelectorAll('circle').forEach((c, i) => c.setAttribute('fill', i / 10 <= S[k] + .02 ? '#1c1d1f' : '#a3a6a9')); });
+  $('#knurl').style.transform = `rotate(${-140 + 280 * S.turn}deg)`; $('#ring').setAttribute('aria-valuenow', Math.round(S.turn * 100));
+  $('#play').classList.toggle('on', E.playing); $('#play').setAttribute('aria-pressed', E.playing); $('#play b').textContent = E.playing ? 'Stop' : 'Play'; $('#listen').classList.toggle('on', mode === 'listen'); $('#lamp').classList.toggle('on', E.playing || mode === 'listen'); $('#walk').classList.toggle('on', walk.on); $('#shelf b').textContent = 'Shelf'; status();
+}
+let peek = null; function status() {
+  const now = performance.now(), a = $('#s1'), b = $('#s2'), c = $('#s3'), set = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  set(a, E.period().toFixed(0) + ' s'); set(b, peek && now - peek.t < 1300 ? peek.s : !touched && !E.playing ? W.touch : E.MOODS[S.mood].name); b.style.fontSize = b.textContent.length > 11 ? '14px' : ''; set(c, mode === 'listen' ? 'listen' : walk.on ? 'walk' : E.playing ? 'play' : '');
+  $('#keep').classList.toggle('on', E.heard() > 12);
+}
+let touched = false; setInterval(status, 250);
+const wake = () => { if (!touched) { touched = true; status(); } };
+
+/* ---------- drawing ---------- */
+const o = B.make(), t0 = performance.now(), fall = calmMotion ? 500 : 1500; let introOn = true, lv = [], lk = null, wound = 0, held = [];
+const glow = { touch: 0, sound: 0, photo: 0 };
+function frame(now) {
+  requestAnimationFrame(frame); if (document.hidden) return; const t = now - t0; B.dim(o, introOn ? 0 : .8);
+  if (introOn) { introOn = B.intro(o, t, fall); if (!introOn) bornAt = now; }
+  if (!introOn) {
+    const at = E.ac ? E.ac.currentTime : 0, pos = E.playing ? E.pos() : E.A.p, level = E.measure(); for (const k in glow) glow[k] *= .955;
+    const hits = held.filter(h => (h.a = (now - h.t) / 1300) < 1); held = hits; for (const e of E.fx) { const a = (at - e.t) / 1.35; if (a >= 0 && a < 1) { if (a < .05) glow[e.th] = Math.max(glow[e.th], e.v); hits.push({ th: e.th, k: e.k, r: e.r, v: e.v, a }); } }
+    held = held.filter(h => h.x != null); while (E.fx.length && at - E.fx[0].t > 1.4) E.fx.shift();
+    if (mode === 'listen') drawListen(now); else if (lk && now - lk.t < 2900) drawLook(now, pos, level, hits); else { const idle = E.playing ? 0 : (now - bornAt) / 1000; const born = Math.min(1, (now - bornAt) / 900); B.ball(o, { pos: pos + (E.playing ? 0 : 0), th: { touch: S.touch, sound: S.sound && S.sound.notes, photo: S.photo && S.photo.notes }, tex: S.photo && S.photo.tex, texn: S.photo && S.photo.n, vol: S.vol, mute: S.mute, glow, hits, level, air: S.mute.air ? 0 : S.vol.air }); if (born < 1) B.dim(o, .6 + .4 * born);
+      if (!touched && !E.playing) { const q = (idle % 2.6) / 2.6; if (q < .75) { const R = 1.5 + q * 13, m = Math.ceil(R * 6.6); for (let j = 0; j < m; j++) { const a = j / m * TAU; B.put(o, 34 + Math.cos(a) * R, 25 + Math.sin(a) * R, B.COL.touch, .8 * (1 - q / .75)); } B.put(o, 34, 25, B.COL.ink, 1); } } }
+    if (E.busy) { const n = 22; for (let i = 0; i < n; i++) { const a = now / 420 + i / n * TAU * .7; B.put(o, 30 + Math.cos(a) * 28.6, 30 + Math.sin(a) * 28.6, B.COL.sound, i / n); } }
+    if (word) { const a = (now - word.t) / 1150; if (a > 1) word = null; else { const f = a < .1 ? a * 10 : a > .75 ? (1 - a) * 4 : 1; for (let i = 0; i < o.length; i++) o[i] *= 1 - .84 * f; B.text(o, word.s, 27, word.c, f); } }
+  }
+  B.paint(cg, 0, 0, cv.width, o, .2);
+}
+let bornAt = 0;
+function drawListen(now) { const n = 96, d = lv.dur || 0; for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2, k = lv.length - 1 - Math.abs((i + n / 2) % n - n / 2) * 1.2 | 0, v = Math.min(1, Math.sqrt(lv[k] || 0) * 1.5), R = 8 + v * 15; for (let r = 8; r <= R; r += .9) B.put(o, 30 + Math.cos(a) * r, 30 + Math.sin(a) * r, B.COL.sound, .35 + .65 * (r - 7) / (R - 6.5)); } const m = 170 * Math.min(1, d / 8) | 0; for (let i = 0; i < m; i++) { const a = i / 170 * TAU - Math.PI / 2; B.put(o, 30 + Math.cos(a) * 29, 30 + Math.sin(a) * 29, B.COL.sound, 1); } }
+function drawLook(now, pos, level, hits) { const a = (now - lk.t) / 2900, p = S.photo; if (!p) return; const flat = a < .55 ? 1 : 1 - (a - .55) / .45; if (flat < 1) B.ball(o, { pos, th: { touch: S.touch, sound: S.sound && S.sound.notes, photo: p.notes }, tex: p.tex, texn: p.n, vol: S.vol, mute: S.mute, glow, hits, level, air: S.vol.air }); const sh = a * 1.6; for (const g of B.G) { if (!g.on) continue; const x = (g.i / 3) % B.N, y = (g.i / 3 / B.N) | 0; if (g.d / 30 > sh * 1.6) continue; const v = p.tex[Math.min(p.n - 1, y / B.N * p.n | 0) * p.n + Math.min(p.n - 1, x / B.N * p.n | 0)], w = Math.pow(v, 1.35) * flat; if (w > .03) B.put(o, x, y, B.COL.photo, w); } if (a > .3 && flat > .1) for (const q of p.notes) { const x = (q.k / 3 + .5) / 16 * 61, y = (12 - q.r - .5) / 12 * 61; if (Math.hypot(x - 30, y - 30) < 29) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) B.put(o, x + i, y + j, B.COL.ink, flat * (i && j ? .5 : 1)); } }
+
+/* ---------- touching the ball ---------- */
+const fingers = new Map();
+function strike(e, first) {
+  const r = cv.getBoundingClientRect(), nx = (e.clientX - r.left) / r.width * 2 - 1, ny = (e.clientY - r.top) / r.height * 2 - 1, q = B.under(nx, ny, E.playing ? E.pos() : E.A.p), f = fingers.get(e.pointerId);
+  if (!first && f && Math.hypot(nx - f.x, ny - f.y) < .17) return; if (!first && f && f.k === q.k && f.r === q.r) return; if (Math.hypot(nx, ny) > 1.08) return;
+  fingers.set(e.pointerId, { x: nx, y: ny, k: q.k, r: q.r }); E.stitch(q.k, q.r); held.push({ th: 'touch', x: 30 + nx * 30.5, y: 30 + ny * 30.5, t: performance.now(), v: 1 }); glow.touch = 1; S.mute.touch && (S.mute.touch = false, E.apply()); buzz(4); save(); if (S.touch.length < 3) ui();
+}
+cv.addEventListener('pointerdown', e => { if (e.button) return; e.stopPropagation(); if (introOn) { bornAt = performance.now(); introOn = false; } cv.setPointerCapture(e.pointerId); wake(); hush(); if (mode === 'listen') return stopListen(); E.start(); if (!E.playing) { E.play(true); ui(); } strike(e, true); });
+cv.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) strike(e, false); });
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => cv.addEventListener(n, e => { fingers.delete(e.pointerId); ui(); }));
+
+/* ---------- the ring ---------- */
+(function () { const r = $('#ring'); let last = null; const ang = e => { const b = r.getBoundingClientRect(); return Math.atan2(e.clientY - b.top - b.height / 2, e.clientX - b.left - b.width / 2); };
+  const set = v => { const a = Math.round(S.turn * 28); S.turn = clamp(v, 0, 1); if (Math.round(S.turn * 28) !== a) buzz(3); E.apply(); peek = null; ui(); save(); };
+  r.addEventListener('pointerdown', e => { if (e.target === cv) return; r.setPointerCapture(e.pointerId); last = ang(e); wake(); });
+  r.addEventListener('pointermove', e => { if (last == null) return; const a = ang(e); let d = a - last; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; last = a; set(S.turn + d / (280 / 360 * TAU)); });
+  ['pointerup', 'pointercancel'].forEach(n => r.addEventListener(n, () => last = null)); r.addEventListener('keydown', e => arrows(e, S.turn, set)); r.addEventListener('wheel', e => { e.preventDefault(); set(S.turn - Math.sign(e.deltaY) * .02); }, { passive: false }); })();
+function arrows(e, v, set) { const d = { ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05 }[e.key]; if (d) { e.preventDefault(); set(v + d); } }
+document.querySelectorAll('.kn').forEach(n => { const k = n.dataset.k; let y = null, x, v; const set = q => { S[k] = clamp(q, 0, 1); peek = { s: k + ' ' + Math.round(S[k] * 100), t: performance.now() }; E.apply(); ui(); save(); };
+  n.addEventListener('pointerdown', e => { n.setPointerCapture(e.pointerId); y = e.clientY; x = e.clientX; v = S[k]; wake(); }); n.addEventListener('pointermove', e => { if (y != null) set(v + (y - e.clientY + (e.clientX - x) * .6) / (150 * sc)); }); ['pointerup', 'pointercancel'].forEach(t => n.addEventListener(t, () => y = null)); n.addEventListener('dblclick', () => set({ space: .5, warm: .35, calm: .3 }[k])); n.addEventListener('keydown', e => arrows(e, S[k], set)); });
+
+/* ---------- threads: tap = on / off, slide = volume, hold = unpick ---------- */
+document.querySelectorAll('.th').forEach(n => { const k = n.dataset.t; let y = null, v, moved, tm;
+  const clear = () => { if (k === 'touch') { if (!S.touch.length) return; S.touch = []; } else if (k === 'sound') { if (!S.sound) return; E.setSound(null); } else if (k === 'photo') { if (!S.photo) return; E.setPhoto(null); } else return; moved = true; buzz(18); toast(W.cleared, 1300); ui(); save(); };
+  const flip = () => { S.mute[k] = !S.mute[k]; E.apply(); ui(); save(); };
+  n.addEventListener('pointerdown', e => { n.setPointerCapture(e.pointerId); y = e.clientY; v = S.vol[k]; moved = false; tm = setTimeout(clear, 650); wake(); });
+  n.addEventListener('pointermove', e => { if (y == null) return; const d = y - e.clientY; if (!moved && Math.abs(d) < 6) return; clearTimeout(tm); moved = true; S.vol[k] = clamp(v + d / (130 * sc), 0, 1); S.mute[k] = false; peek = { s: k + ' ' + Math.round(S.vol[k] * 100), t: performance.now() }; E.apply(); ui(); });
+  n.addEventListener('pointerup', () => { clearTimeout(tm); if (y != null && !moved) flip(); y = null; save(); }); n.addEventListener('pointercancel', () => { clearTimeout(tm); y = null; }); n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } else if (e.key === 'Delete' || e.key === 'Backspace') clear(); else arrows(e, S.vol[k], q => { S.vol[k] = clamp(q, 0, 1); E.apply(); ui(); }); }); });
+
+/* ---------- play, mood ---------- */
+const go = () => { if (!E.playing) E.play(true); ui(); };
+$('#play').addEventListener('click', () => { wake(); hush(); E.start(); if (E.playing) E.play(false); else { if (!S.touch.length && !S.sound && !S.photo) E.motif(); E.play(true); } ui(); save(); });
+$('#mood').addEventListener('click', () => { wake(); hush(); setMood((S.mood + 1) % E.MOODS.length); });
+function setMood(m) { E.setMood(m); say(E.MOODS[m].name); buzz(); ui(); save(); }
+
+/* ---------- LISTEN ---------- */
+let rec = null; $('#listen').addEventListener('click', () => { wake(); if (mode === 'listen') return stopListen(); if (E.busy) return; startListen(); });
+async function startListen() { hush(); lv = []; try { mode = 'opening'; rec = await E.listen((p, d) => { lv.push(p); lv.dur = d; if (d >= 8) stopListen(); }); mode = 'listen'; buzz(12); toast(W.listening, 1900); ui(); } catch (e) { mode = 'ball'; ui(); noMic(); } }
+async function stopListen() { if (!rec) return; const r = rec; rec = null; mode = 'ball'; buzz(12); const x = r.stop(); await wind(x, E.ac.sampleRate, true); }
+async function wind(x, sr, was) {
+  const h = D.hear(x, sr); if (!h) { ui(); return toast(W.quiet, 3200); } E.busy = true; ui(); toast(W.winding, 0); await wait(40);
+  try { const p = E.setSound(h, sr); if (was) await wait(300); go(); E.reveal(); await p; } finally { E.busy = false; } glow.sound = 1; say('Sound', B.COL.sound); hush(); ui(); save();
+}
+function noMic() { sheet(W.nomicT || 'listen', true); const c = $('#shC'); c.append(el('p', '', W.nomic)); const q = el('div', 'opts'); [['glass', W.glass], ['keys', W.keysS], ['water', W.water]].forEach(([k, n]) => { const b = el('button', 'pill', n); b.onclick = () => { shut(); E.start(); wind(D.found(k, E.ac.sampleRate), E.ac.sampleRate); }; q.append(b); }); const f = el('button', 'pill d', W.file); f.onclick = () => { E.start(); $('#fSound').click(); }; q.append(f); c.append(q); }
+$('#fSound').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; shut(); try { const a = await E.decode(f); await wind(a.x, a.sr); } catch (x) { E.busy = false; toast(W.badfile, 3200); } });
+
+/* ---------- LOOK ---------- */
+$('#look').addEventListener('click', () => { wake(); hush(); E.start(); $('#fPhoto').click(); });
+$('#fPhoto').addEventListener('change', async e => { const f = e.target.files[0]; e.target.value = ''; if (f) photo(f); });
+async function photo(f) { const u = URL.createObjectURL(f); try { const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; }); const n = 72, c = el('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }), q = Math.min(im.naturalWidth, im.naturalHeight); g.imageSmoothingQuality = 'high'; const m = el('canvas'); m.width = m.height = 288; m.getContext('2d').drawImage(im, (im.naturalWidth - q) / 2, (im.naturalHeight - q) / 2, q, q, 0, 0, 288, 288); g.drawImage(m, 0, 0, n, n); const p = D.see(g.getImageData(0, 0, n, n).data, n); E.setPhoto(p); lk = { t: performance.now() }; E.start(); E.setMood(p.mood); go(); setTimeout(() => say(E.MOODS[S.mood].name, B.COL.photo), 2300); save(); } catch (x) { toast(W.badphoto, 3200); } finally { URL.revokeObjectURL(u); } }
+
+/* ---------- WALK: steps from the phone's movement, or tapped in time ---------- */
+const walk = { on: false, tap: false, last: 0, gaps: [], g: 9.8, up: false, tm: 0 };
+function stepped() { const n = performance.now(), d = n - walk.last; walk.last = n; E.foot(); buzz(6); if (d > 260 && d < 1500) { walk.gaps.push(d); if (walk.gaps.length > 6) walk.gaps.shift(); if (walk.gaps.length > 1) { const s = walk.gaps.slice().sort((a, b) => a - b); E.setPeriod(s[s.length >> 1] / 1000 * 32); ui(); } } else walk.gaps = []; held.push({ th: 'walk', x: 30, y: 53, t: n, v: .8 }); clearTimeout(walk.tm); if (walk.tap) walk.tm = setTimeout(endWalk, 3500); }
+function moved(e) { const a = e.accelerationIncludingGravity; if (!a || a.x == null) return; walk.seen = true; const m = Math.hypot(a.x, a.y, a.z); walk.g += (m - walk.g) * .06; const v = m - walk.g; if (!walk.up && v > 1.15 && performance.now() - walk.last > 290) { walk.up = true; stepped(); } else if (v < .3) walk.up = false; }
+function endWalk() { walk.on = walk.tap = false; walk.gaps = []; removeEventListener('devicemotion', moved); clearTimeout(walk.tm); toast(W.walkOff, 1500); ui(); save(); }
+$('#walk').addEventListener('click', async () => { wake(); if (walk.tap) return stepped(); if (walk.on) return endWalk(); E.start(); walk.on = true; walk.seen = false; walk.gaps = []; if (!E.playing) { if (!S.touch.length && !S.sound && !S.photo) E.motif(); } go();
+  let ok = 'DeviceMotionEvent' in window && matchMedia('(pointer:coarse)').matches; if (ok && DeviceMotionEvent.requestPermission) { try { ok = await DeviceMotionEvent.requestPermission() === 'granted'; } catch (e) { ok = false; } }
+  if (ok) { addEventListener('devicemotion', moved); await wait(900); } if (!walk.on) return; if (walk.seen) toast(W.walkOn, 2600); else { removeEventListener('devicemotion', moved); walk.tap = true; toast(W.walkTap, 3000); walk.tm = setTimeout(endWalk, 5000); } ui(); });
+
+/* ---------- KEEP and the SHELF ---------- */
+$('#keep').addEventListener('click', async () => {
+  wake(); if (E.heard() < 8) return toast(W.short, 2400); const k = E.keep(); if (!k) return toast(W.short, 2400); const d = new Date(), id = d.getTime(), name = `${E.MOODS[S.mood].name}, ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; buzz(20); say('Kept'); toast(W.kept(secs(k.dur)), 3000); status();
+  try { await store.run('pieces', 'readwrite', s => s.put({ id, name, date: id, ...k, recipe: recipe() })); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { toast(W.nospace, 3500); } });
+let shOpen = null, live = null;
+function sheet(title, low, back) { const s = $('#sheet'); endShow(); $('#shT').textContent = title; $('#shC').textContent = ''; $('#shX').textContent = W.close; $('#shB').textContent = back ? W.back : ''; $('#shB').onclick = back || null; s.classList.toggle('low', !!low); if (!s.classList.contains('on')) shOpen = document.activeElement; s.inert = false; s.classList.add('on'); $('#veil').classList.add('on'); $('#shC').scrollTop = 0; $('#shX').focus({ preventScroll: true }); }
+function shut() { endShow(); const s = $('#sheet'); s.classList.remove('on'); s.inert = true; $('#veil').classList.remove('on'); if (shOpen) shOpen.focus({ preventScroll: true }); shOpen = null; }
+$('#shX').onclick = shut; $('#veil').onclick = shut;
+(function () { let y = null; const s = $('#sheet'); s.addEventListener('pointerdown', e => { if (e.target.closest('#shC,button')) return; y = e.clientY; s.setPointerCapture(e.pointerId); }); s.addEventListener('pointermove', e => { if (y != null) s.style.transform = `translate(-50%,${Math.max(0, e.clientY - y)}px)`; }); ['pointerup', 'pointercancel'].forEach(n => s.addEventListener(n, e => { if (y == null) return; const d = e.clientY - y; y = null; s.style.transform = ''; if (d > 90) shut(); })); })();
+const thOf = r => ({ touch: r.touch, sound: r.sound && r.sound.notes, photo: r.photo && r.photo.notes });
+function pose(p, t, out) { /* the ball exactly as it was at second t of a kept piece */
+  const P = p.pos; let i = 0; while (i < P.length - 2 && P[i + 1][0] < t) i++; const a = P[i] || [0, 0], b = P[i + 1] || a, u = b[0] > a[0] ? clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0, pos = a[1] + (b[1] - a[1]) * u, r = p.recipe, tx = r.photo && (r.photo.f || (r.photo.f = Float32Array.from(r.photo.tex, v => v / 255))), N = { t: 'touch', s: 'sound', p: 'photo' }, hits = [], gl = { touch: 0, sound: 0, photo: 0 };
+  for (const e of p.ev) { const q = (t - e[0]) / 1.35; if (q >= 0 && q < 1) { const th = N[e[1]]; hits.push({ th, k: e[2], r: e[3], v: e[4], a: q }); gl[th] = Math.max(gl[th], Math.pow(1 - q, 2.5) * e[4]); } }
+  B.ball(out, { pos, th: thOf(r), tex: tx, texn: r.photo && r.photo.n, vol: r.vol, mute: r.mute, glow: gl, hits, level: .06, air: r.mute.air ? 0 : r.vol.air }); }
+function thumb(c, p, px) { c.width = c.height = px; const q = B.make(); pose(p, p.dur * .5, q); B.paint(c.getContext('2d'), 0, 0, px, q, .2); }
+$('#shelf').addEventListener('click', () => { wake(); hush(); shelf(); });
+async function shelf() {
+  sheet(W.shelf); const c = $('#shC'); let all = []; try { all = (await store.run('pieces', 'readonly', s => s.getAll())) || []; } catch (e) {} all.sort((a, b) => b.id - a.id);
+  if (!all.length) { const e = el('div', 'empty'); e.append(el('p', '', W.empty)); c.append(e); } else { const g = el('div', 'grid'); all.forEach(p => { const b = el('button', 'it'), k = el('canvas'); b.append(k, el('b', '', p.name), el('span', '', `${new Date(p.date).toLocaleDateString([], { day: 'numeric', month: 'short' })} · ${secs(p.dur)}`)); b.onclick = () => piece(p); g.append(b); setTimeout(() => thumb(k, p, 330), 0); }); c.append(g); }
+  const f = el('div', 'foot'), a = el('button', 'pill', W.aboutB); a.onclick = about; f.append(a); c.append(f);
+}
+function about() { sheet(W.about, false, shelf); const c = $('#shC'), d = el('div', 'phi'); W.phi.forEach(([a, b]) => { const p = el('p'); p.append(el('b', '', a), b); d.append(p); }); c.append(d, el('p', 'small', W.credit)); }
+/* playing back a kept piece */
+function endShow() { if (!live) return; const l = live; live = null; cancelAnimationFrame(l.raf); if (l.src) try { l.src.stop(); } catch (e) {} if (l.mr && l.mr.state !== 'inactive') { l.cancel = true; l.mr.stop(); } }
+function audioOf(p) { const n = p.pcm.length / 2, b = E.ac.createBuffer(2, n, p.sr), L = b.getChannelData(0), R = b.getChannelData(1); for (let i = 0; i < n; i++) { L[i] = p.pcm[i * 2] / 32767; R[i] = p.pcm[i * 2 + 1] / 32767; } return b; }
+function piece(p) {
+  sheet(W.shelf, false, shelf); const c = $('#shC'), big = el('div', 'big'), k = el('canvas'), nm = el('input', 'name'), bar = el('div', 'bar'), fill = el('i'), act = el('div', 'act'); big.append(k); bar.append(fill); nm.value = p.name; nm.maxLength = 40; nm.setAttribute('aria-label', 'Name'); nm.onchange = () => { p.name = nm.value.trim() || p.name; nm.value = p.name; put(p); }; nm.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nm.blur(); };
+  const put = q => { const z = { ...q, recipe: { ...q.recipe, photo: q.recipe.photo && { tex: q.recipe.photo.tex, n: q.recipe.photo.n, notes: q.recipe.photo.notes } } }; return store.run('pieces', 'readwrite', s => s.put(z)).catch(() => {}); };
+  thumb(k, p, 640); const B1 = el('button', 'pill r', W.playB), B2 = el('button', 'pill d', W.clip), B3 = el('button', 'pill', W.share), B4 = el('button', 'pill', W.open), B5 = el('button', 'pill', W.del); act.append(B1, B2, B3, B4, B5);
+  c.append(big, nm, el('p', 'meta', `${new Date(p.date).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })} · ${secs(p.dur)}`), bar, act); const kg = k.getContext('2d'), q = B.make();
+  const stop = () => { endShow(); B1.textContent = W.playB; fill.style.width = '0'; };
+  B1.onclick = () => { if (live) return stop(); E.start(); if (E.playing) { E.play(false); ui(); } const s = E.ac.createBufferSource(); s.buffer = audioOf(p); s.connect(E.ac.destination); const at = E.ac.currentTime + .05; s.start(at); const l = live = { src: s }; B1.textContent = W.stopB; const f = () => { if (live !== l) return; const t = E.ac.currentTime - at; B.dim(q, .8); pose(p, Math.max(0, t), q); B.paint(kg, 0, 0, 640, q, .2); fill.style.width = clamp(t / p.dur * 100, 0, 100) + '%'; if (t > p.dur) return stop(); l.raf = requestAnimationFrame(f); }; f(); };
+  B2.onclick = () => clip(p, B2, fill, stop); B3.onclick = async () => { B3.disabled = true; B3.textContent = W.enc; await wait(30); const r = await giveSound(p); B3.disabled = false; B3.textContent = r || W.share; setTimeout(() => B3.textContent = W.share, 1800); };
+  B4.onclick = () => { shut(); if (E.playing) E.play(false); use(p.recipe); E.start(); E.apply(); E.setMood(S.mood); E.play(true); toast(W.opened, 1600); ui(); save(); };
+  B5.onclick = async () => { if (B5.dataset.s) { await store.run('pieces', 'readwrite', s => s.delete(p.id)).catch(() => {}); shelf(); } else { B5.dataset.s = 1; B5.textContent = W.del2; B5.classList.add('r'); setTimeout(() => { delete B5.dataset.s; B5.textContent = W.del; B5.classList.remove('r'); }, 3000); } };
+}
+/* ---------- handing files over ---------- */
+const clean = s => s.replace(/[:.]/g, ' ').replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ +/g, ' ').trim() || 'temari';
+const claudeDl = async () => { try { return window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { return null; } };
+async function give(blob, name) { const dl = await claudeDl(); if (dl) { try { await dl.save({ filename: name, data: blob }); return W.saved; } catch (e) { return e && e.code === 'declined' ? '' : W.failed; } }
+  const f = new File([blob], name, { type: blob.type }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f] }); return W.saved; } catch (e) { if (e.name === 'AbortError') return ''; } } const a = el('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); return W.saved; }
+function wav(p) { const n = p.pcm.length * 2, h = new DataView(new ArrayBuffer(44)), w = (o, s) => [...s].forEach((c, i) => h.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); h.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); h.setUint32(16, 16, true); h.setUint16(20, 1, true); h.setUint16(22, 2, true); h.setUint32(24, p.sr, true); h.setUint32(28, p.sr * 4, true); h.setUint16(32, 4, true); h.setUint16(34, 16, true); w(36, 'data'); h.setUint32(40, n, true); return new Blob([h, p.pcm], { type: 'audio/wav' }); }
+async function giveSound(p) { const n = 'Temari - ' + clean(p.name); if (await claudeDl()) { /* the Claude preview does not hand over WAV files, so it gets an MP3 */ try { if (!window.lamejs) await new Promise((ok, no) => { const s = el('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); const enc = new lamejs.Mp3Encoder(2, p.sr, 192), out = [], m = p.pcm.length / 2, L = new Int16Array(1152), R = new Int16Array(1152); for (let i = 0; i < m; i += 1152) { const k = Math.min(1152, m - i); for (let j = 0; j < k; j++) { L[j] = p.pcm[(i + j) * 2]; R[j] = p.pcm[(i + j) * 2 + 1]; } const b = enc.encodeBuffer(L.subarray(0, k), R.subarray(0, k)); if (b.length) out.push(new Uint8Array(b)); if (i % (1152 * 200) === 0) await wait(0); } out.push(new Uint8Array(enc.flush())); return give(new Blob(out, { type: 'audio/mpeg' }), n + '.mp3'); } catch (e) { return W.failed; } } return give(wav(p), n + '.wav'); }
+
+/* ---------- a vertical video of the piece, made on the phone ---------- */
+const plateArt = (() => { let c = null; return () => { if (c) return c; c = el('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'); let l = g.createLinearGradient(0, 0, 0, 1920); l.addColorStop(0, '#eceded'); l.addColorStop(.5, '#d5d7d9'); l.addColorStop(1, '#bfc2c5'); g.fillStyle = l; g.fillRect(0, 0, 1080, 1920); const r = D.rng(8); for (let i = 0; i < 90000; i++) { g.fillStyle = r() > .5 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.05)'; g.fillRect(r() * 1080, r() * 1920, 1.6, 1.6); }
+  g.fillStyle = '#1c1d1f'; g.textBaseline = 'alphabetic'; g.font = '800 118px Doto'; g.fillText('temari', 74, 318); g.fillStyle = '#df1f1a'; g.font = '800 37px Doto'; g.fillText('pocket ambient instrument', 80, 376); for (let y = 0; y < 6; y++) for (let x = 0; x < 13; x++) { g.fillStyle = '#121314'; g.beginPath(); g.arc(700 + x * 25, 240 + y * 25, 7.4, 0, TAU); g.fill(); }
+  const box = (x, y, w, h, q) => { g.beginPath(); g.roundRect(x, y, w, h, q); }; g.save(); g.shadowColor = 'rgba(0,0,0,.22)'; g.shadowBlur = 26; g.shadowOffsetY = 10; l = g.createLinearGradient(0, 440, 300, 1560); l.addColorStop(0, '#fdfdfc'); l.addColorStop(1, '#dedfe0'); g.fillStyle = l; box(58, 440, 964, 1090, 74); g.fill(); g.restore(); g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; box(58, 440, 964, 1090, 74); g.stroke();
+  g.save(); g.translate(540, 936); g.shadowColor = 'rgba(0,0,0,.35)'; g.shadowBlur = 30; g.shadowOffsetY = 14; g.fillStyle = '#c9cbcd'; g.beginPath(); g.arc(0, 0, 452, 0, TAU); g.fill(); g.restore(); g.save(); g.translate(540, 936); for (let i = 0; i < 240; i++) { g.rotate(TAU / 240); g.fillStyle = i % 2 ? '#f6f6f6' : '#a9acaf'; g.fillRect(-3.4, -452, 5, 30); } g.restore(); g.fillStyle = '#f8f8f6'; g.beginPath(); g.arc(540, 936, 423, 0, TAU); g.fill(); g.fillStyle = '#070708'; g.beginPath(); g.arc(540, 936, 414, 0, TAU); g.fill(); return c; }; })();
+function clipFrame(g, p, t, q) { g.drawImage(plateArt(), 0, 0); B.dim(q, .8); pose(p, t, q); B.paint(g, 128, 524, 824, q, .22); g.textBaseline = 'alphabetic'; g.fillStyle = '#1c1d1f'; g.font = '800 42px Doto'; g.textAlign = 'center'; g.fillText(p.name.toUpperCase().slice(0, 34), 540, 1484); g.textAlign = 'left'; }
+async function clip(p, btn, fill, done) {
+  const types = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'], ty = window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t)), c = el('canvas'); if (!ty || !c.captureStream) { const m = el('p', 'meta', W.noclip); btn.replaceWith(m); return; }
+  endShow(); E.start(); if (E.playing) { E.play(false); ui(); } btn.disabled = true; btn.textContent = W.making; c.width = 1080; c.height = 1920; const g = c.getContext('2d'), q = B.make(); try { await Promise.all([document.fonts.load('800 118px Doto'), document.fonts.load('800 42px Doto')]); } catch (e) {}
+  const len = Math.min(30, p.dur), from = p.dur - len, ds = E.ac.createMediaStreamDestination(), s = E.ac.createBufferSource(), v = E.ac.createGain(); s.buffer = audioOf(p); s.connect(v); v.connect(ds); v.connect(E.ac.destination); clipFrame(g, p, from, q); const vs = c.captureStream(30), mr = new MediaRecorder(new MediaStream([...vs.getVideoTracks(), ...ds.stream.getAudioTracks()]), { mimeType: ty, videoBitsPerSecond: 9e6, audioBitsPerSecond: 192000 }), parts = [], l = live = { src: s, mr }; mr.ondataavailable = e => e.data.size && parts.push(e.data);
+  mr.onstop = () => { if (l.cancel) return; done(); const b = new Blob(parts, { type: ty.split(';')[0] }); btn.disabled = false; btn.textContent = W.saveclip; btn.onclick = async () => { const r = await give(b, 'Temari - ' + clean(p.name) + (ty.startsWith('video/mp4') ? '.mp4' : '.webm')); btn.textContent = r || W.saveclip; setTimeout(() => btn.textContent = W.saveclip, 1800); }; };
+  mr.start(1000); const at = E.ac.currentTime + .12; v.gain.setValueAtTime(0, at); v.gain.linearRampToValueAtTime(1, at + (from > 0 ? 1 : .05)); s.start(at, from); let last = 0; const f = () => { if (live !== l) return; const t = E.ac.currentTime - at; fill.style.width = clamp(t / len * 100, 0, 100) + '%'; const n = performance.now(); if (n - last > 30) { last = n; clipFrame(g, p, from + clamp(t, 0, len), q); } if (t >= len) { mr.stop(); return; } l.raf = requestAnimationFrame(f); }; f();
+}
+
+/* ---------- help: touch anything to learn it ---------- */
+$('#help').addEventListener('click', () => { wake(); const on = dev.classList.toggle('help'); $('#help').setAttribute('aria-pressed', on); if (on) toast(W.hq[1], 0, W.hq[0]); else hush(); });
+function helper(e) { if (!dev.classList.contains('help') || e.target.closest('#help')) return; const n = e.target.closest('[data-h]'); if (!e.target.closest('#dev')) return; e.stopPropagation(); e.preventDefault(); if (e.type !== 'pointerdown' || !n) return; const k = n.dataset.h, w = W[k === 'shelf' ? 'sh' : k]; if (w) toast(w[1], 0, w[0]); }
+['pointerdown', 'click'].forEach(t => addEventListener(t, helper, true));
+
+/* ---------- keyboard ---------- */
+addEventListener('keydown', e => { if (e.target.matches('input') || e.metaKey || e.ctrlKey) return; if (e.key === 'Escape') { if ($('#sheet').classList.contains('on')) shut(); else if (dev.classList.contains('help')) $('#help').click(); return; } if ($('#sheet').classList.contains('on')) return; if (e.key === ' ' && !e.target.matches('button')) { e.preventDefault(); $('#play').click(); } else if (+e.key >= 1 && +e.key <= 6) { wake(); E.start(); setMood(+e.key - 1); } else if (e.key === 'k') $('#keep').click(); else if (e.key === 'l') $('#listen').click(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && E.ac && E.playing && E.ac.state !== 'running') E.ac.resume(); });
+document.addEventListener('contextmenu', e => { if (!e.target.matches('input')) e.preventDefault(); }); document.addEventListener('gesturestart', e => e.preventDefault());
+
+/* ---------- begin ---------- */
+(async function () {
+  const h = new Date().getHours(); S.mood = h < 6 ? 2 : h < 11 ? 0 : h < 16 ? 5 : h < 19 ? 1 : h < 23 ? 3 : 2; /* it opens in the mood of the hour */
+  try { const r = await store.run('state', 'readonly', s => s.get('now')); if (r && !E.ac) { use(r); if (S.touch.length || S.sound || S.photo) touched = true; } } catch (e) {} loaded = true; fit(); ui(); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('#stage')); requestAnimationFrame(frame);
+  const framed = window.self !== window.top; if (!framed && /^https?:$/.test(location.protocol)) { const l = el('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; const i = el('link'); i.rel = 'apple-touch-icon'; i.href = 'icon-180.png'; document.head.append(l, i); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
+})();
+window.__T = { photo, wind, setMood, ui, S, clipFrame, say, pose, store };
+})();

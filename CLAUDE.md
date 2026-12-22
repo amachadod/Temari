@@ -46,3 +46,6 @@ Serve the folder (`python3 -m http.server`) and open it in a phone-sized browser
 
 ## Trabajo en paralelo
 Lee `CONTEXTO.md` antes de empezar. Con otro asistente en marcha: rama `claude/...` y pull request (ver su punto 7), y apunta lo hecho en `BITACORA_CLAUDE.md`.
+
+## v5 (`v5/`, redesign from scratch)
+Mission: "what surrounds you becomes calm music". The screen is a turning temari ball; everything is stitched on it. Read `v5/README.md`. Rules: one screen, one function per control, colour only where it means something (white touch, red sound, yellow photo, green steps, blue air), no samples or libraries, no text at startup beyond "touch the ball". Notes must stay in front of pads and effects (about -16 LUFS overall). When a file changes, raise `V` in `v5/sw.js`.
