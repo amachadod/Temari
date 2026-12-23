@@ -12,11 +12,10 @@ permissions: { contents: read }
 jobs:
   check:
     if: ${{ !inputs.upload }}
-    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-26
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Newest Xcode 26
         run: |
           X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
@@ -41,14 +40,14 @@ jobs:
           echo "::notice title=Check::$(grep TEMARI-CHECK log.txt | head -1 || echo nothing) $(grep -v TEMARI-CHECK log.txt | tail -3 | tr '\n' ' ' | cut -c1-400)"
           grep -q TEMARI-CHECK log.txt
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: "simulator-${{ matrix.os }}", path: "*.png", if-no-files-found: ignore }
+        uses: actions/upload-artifact@v5
+        with: { name: simulator, path: "*.png", if-no-files-found: ignore }
   release:
     if: ${{ inputs.upload }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: |
           curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Archive, sign and upload

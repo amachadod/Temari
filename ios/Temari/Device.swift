@@ -112,7 +112,9 @@ final class Device: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScri
         document.querySelector('#play').click(); await w(12500); o.state = E.ac.state; o.rate = E.ac.sampleRate; o.worklet = E.nodes.worklet; o.heard = E.heard(); o.level = E.level;
         document.querySelector('#keep').click(); await w(1500);
         const a = await window.__T.store.run('pieces', 'readonly', s => s.count()); o.kept = a; o.toast = document.querySelector('#toast').textContent;
-        try { const s = await Promise.race([navigator.mediaDevices.getUserMedia({ audio: true }), w(5000).then(() => { throw new Error('timeout'); })]); o.gum = s.getTracks().length; s.getTracks().forEach(t => t.stop()); } catch (e) { o.gum = String(e); }
+        document.querySelector('#listen').click(); await w(4500); o.listening = document.querySelector('#s3').textContent; o.asked = document.querySelector('#sheet').classList.contains('on');
+        if (!o.asked) { document.querySelector('#listen').click(); await w(5000); o.sound = !!E.S.sound; o.said = document.querySelector('#toast').textContent; } else document.querySelector('#shX').click();
+        document.querySelector('#shelf').click(); await w(1200); document.querySelector('.it').click(); await w(800); const v = [...document.querySelectorAll('.act button')][1]; v.click(); await w(21000); o.video = v.textContent; document.querySelector('#shX').click();
         return JSON.stringify(o);
         """
         web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { r in
