@@ -13,7 +13,7 @@ The round screen is a thread ball that turns. Whatever you touch, record or phot
 | **Listen** | Records up to 8 s and puts it in tune with the chords |
 | **Look** | A photo becomes notes, a skin for the ball and a mood |
 | **Walk** | The ball turns at the pace of your steps (or tap it in time) |
-| **Synth** | Five petals, one per note of the scale (outer half = higher), and a stick that shapes the tone: bright, dark, wave, wide. Knobs Shape, Open, Slow. Stitch keeps what you play on the ball |
+| **Synth** | A stick for the left thumb that shapes the tone (bright, dark, wave, wide; stays put, tap to centre) and a five-petal flower for the right, one note per petal, outer half = higher. Knobs Shape, Open, Slow. Stitch keeps what you play on the ball |
 | Play, Mood, Keep, Shelf | Start/stop, six places, save the last 3 minutes, your collection |
 
 No build step, no libraries, no accounts, nothing leaves the phone, works offline.

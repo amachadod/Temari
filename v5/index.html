@@ -34,9 +34,9 @@
   <section class="threads ballside" id="threads"></section>
   <section class="knobs ballside" id="knobs"></section>
   <section class="senses ballside">
-   <button class="k cc red" id="listen" data-h="listen"><i></i><b>Listen</b></button>
-   <button class="k cc yel" id="look" data-h="look"><i></i><b>Look</b></button>
-   <button class="k cc gre" id="walk" data-h="walk"><i></i><b>Walk</b></button>
+   <button class="k" id="listen" data-h="listen"><i></i><b>Listen</b></button>
+   <button class="k" id="look" data-h="look"><i></i><b>Look</b></button>
+   <button class="k" id="walk" data-h="walk"><i></i><b>Walk</b></button>
   </section>
   <section class="keys ballside">
    <button class="k blk" id="play" data-h="play" aria-pressed="false"><i></i><b>Play</b></button>
@@ -47,10 +47,12 @@
   </section>
   <section class="board synside" id="board">
    <div class="knobs" id="knobs2"></div>
-   <div class="fan" id="fan">
-    <svg id="petals" data-h="notes" viewBox="0 0 338 230" aria-label="Five petals to play and a stick to shape the sound"></svg>
-    <button class="k blk corner" id="toball" data-h="toball"><b>Ball</b></button>
-    <button class="k corner r on" id="sew" data-h="sew" aria-pressed="true"><i></i><b>Stitch</b></button>
+   <div class="duo">
+    <div class="lefty">
+     <svg id="stick" data-h="stick" viewBox="-61 -61 122 122" tabindex="0" role="application" aria-label="Stick: up bright, down dark, left wave, right wide. It stays where you leave it. Tap it to centre it."></svg>
+     <div class="pair"><button class="k blk" id="toball" data-h="toball"><b>Ball</b></button><button class="k on" id="sew" data-h="sew" aria-pressed="true"><i></i><b>Stitch</b></button></div>
+    </div>
+    <svg id="petals" data-h="notes" viewBox="-100 -99 200 202" aria-label="Five petals to play"></svg>
    </div>
   </section>
  </div>
