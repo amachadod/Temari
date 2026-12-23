@@ -10,7 +10,7 @@ const TX = .66, TZ = -.24, cx = Math.cos(TX), sx = Math.sin(TX), cz = Math.cos(T
 const toWorld = (X, Y, Z) => { const y1 = Y * cx - Z * sx, z1 = Y * sx + Z * cx; return [X * cz - y1 * sz, X * sz + y1 * cz, z1]; };
 const toBall = (x, y, z) => { const X = x * cz + y * sz, y1 = -x * sz + y * cz; return [X, y1 * cx + z * sx, -y1 * sx + z * cx]; };
 const G = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const dx = (x - C) / BR, dy = (C - y) / BR, q = dx * dx + dy * dy, rr = Math.hypot(x - C, y - C); let o = { i: (y * N + x) * 3, d: rr, on: rr < 30.4, b: 0 }; if (q < 1) { const z = Math.sqrt(1 - q), b = toBall(dx, dy, z), l = Math.max(0, -.42 * dx + .58 * dy + .7 * z); o.b = 1; o.lat = Math.asin(Math.max(-1, Math.min(1, b[1]))); o.lon = Math.atan2(b[0], b[2]); o.sh = .3 + .7 * Math.pow(l, 1.15); o.edge = Math.min(1, (1 - q) * 5); } G.push(o); }
-const rowLat = r => LO + (r + .5) * (HI - LO) / ROWS;
+const rowLat = r => LO + (Math.max(-.3, Math.min(11.3, r)) + .5) * (HI - LO) / ROWS;
 const tri = u => { u = u - Math.floor(u); return u < .5 ? 4 * u - 1 : 3 - 4 * u; };
 
 /* one round of chrysanthemum stitching: n petals between two heights, m parallel threads */

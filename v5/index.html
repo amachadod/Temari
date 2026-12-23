@@ -32,17 +32,29 @@
   </section>
 
   <section class="threads" id="threads"></section>
-  <section class="knobs" id="knobs"></section>
-  <section class="senses">
+  <section class="knobs ballside" id="knobs"></section>
+  <section class="knobs synside" id="knobs2"></section>
+  <section class="senses ballside">
    <button class="k red" id="listen" data-h="listen"><i></i><b>Listen</b></button>
    <button class="k yel" id="look" data-h="look"><i></i><b>Look</b></button>
    <button class="k gre" id="walk" data-h="walk"><i></i><b>Walk</b></button>
   </section>
-  <section class="keys">
+  <section class="keys ballside">
    <button class="k blk" id="play" data-h="play" aria-pressed="false"><i></i><b>Play</b></button>
+   <button class="k" id="synth" data-h="synth"><b>Synth</b></button>
    <button class="k" id="mood" data-h="mood"><b>Mood</b></button>
    <button class="k" id="keep" data-h="keep"><i></i><b>Keep</b></button>
    <button class="k" id="shelf" data-h="shelf"><b>Shelf</b></button>
+  </section>
+  <section class="board synside" id="board">
+   <div class="util">
+    <button class="k blk" id="toball" data-h="toball"><b>Ball</b></button>
+    <button class="k" id="chord" data-h="chord" aria-pressed="false"><i></i><b>Chord</b></button>
+    <button class="k on" id="sew" data-h="sew" aria-pressed="true"><i></i><b>Stitch</b></button>
+    <button class="k" id="low" data-h="oct"><b>Lower</b></button>
+    <button class="k" id="high" data-h="oct"><b>Higher</b></button>
+   </div>
+   <div class="notes" id="notes" data-h="notes"></div>
   </section>
  </div>
 </main>
