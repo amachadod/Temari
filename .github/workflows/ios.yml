@@ -12,32 +12,45 @@ permissions: { contents: read }
 jobs:
   check:
     if: ${{ !inputs.upload }}
-    runs-on: macos-26-intel # the arm64 machines are often busy
-    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { os: [macos-26, macos-15] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen && cd ios && xcodegen
-      - run: xcodebuild -version && xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
-      - name: Play it in a simulator
+      - name: Newest Xcode 26
         run: |
-          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k]];p=[x for x in l if 'Pro Max' in x['name']] or l;print(p[-1]['name'],file=sys.stderr);print(p[-1]['udid'])")
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Build for iPhone and for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee b1.txt | tail -5
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee b2.txt | tail -5
+          echo "::notice title=Build::$(xcodebuild -version | tr '\n' ' ') warnings $(cat b1.txt b2.txt | grep -c 'warning:' || true) $(cat b1.txt b2.txt | grep 'warning:' | sort -u | head -5 | tr '\n' ' ')"
+          echo "::notice title=Files::$(du -sh build/Build/Products/Release-iphoneos/Temari.app | cut -f1) $(ls build/Build/Products/Release-iphoneos/Temari.app | tr '\n' ' ')"
+      - name: Play it in a simulator
+        timeout-minutes: 20
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS-26' in k for x in d[k]] or [x for k in sorted(d) if 'iOS' in k for x in d[k]];p=[x for x in l if 'Pro Max' in x['name']] or l;print(p[-1]['udid'])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Temari.app
           xcrun simctl privacy "$ID" grant microphone com.albertomachado.temari || true
-          (xcrun simctl launch --console-pty "$ID" com.albertomachado.temari -selfcheck > log.txt 2>&1 &) 
-          sleep 16; xcrun simctl io "$ID" screenshot shot.png
-          for i in $(seq 1 30); do grep -q TEMARI-CHECK log.txt && break; sleep 3; done
-          grep TEMARI-CHECK log.txt || (tail -40 log.txt; exit 1)
-          sips -Z 700 -s format jpeg -s formatOptions 45 shot.png --out s.jpg >/dev/null; echo "SHOT-BEGIN"; base64 -i s.jpg | fold -w 3000; echo "SHOT-END"
-      - uses: actions/upload-artifact@v4
-        with: { name: simulator, path: shot.png }
+          nohup xcrun simctl launch --console-pty "$ID" com.albertomachado.temari -selfcheck > log.txt 2>&1 &
+          for i in $(seq 1 60); do sleep 3; [ $i = 6 ] && xcrun simctl io "$ID" screenshot shot.png; grep -q TEMARI-CHECK log.txt && break; done
+          xcrun simctl io "$ID" screenshot shot2.png
+          echo "::notice title=Check::$(grep TEMARI-CHECK log.txt | head -1 || echo nothing) $(grep -v TEMARI-CHECK log.txt | tail -3 | tr '\n' ' ' | cut -c1-400)"
+          grep -q TEMARI-CHECK log.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "simulator-${{ matrix.os }}", path: "*.png", if-no-files-found: ignore }
   release:
     if: ${{ inputs.upload }}
     runs-on: macos-26
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen && cd ios && xcodegen
+      - run: |
+          curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Archive, sign and upload
         env:
           KEY: ${{ secrets.ASC_KEY_P8 }}
