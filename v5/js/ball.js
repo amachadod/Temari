@@ -4,7 +4,7 @@
 (function () {
 'use strict';
 const TAU = Math.PI * 2, N = 61, C = 30, BR = 26, ROWS = 12, LO = -.66, HI = 1.12;
-const COL = { touch: [1, .965, .88], sound: [1, .24, .15], photo: [1, .76, .16], air: [.34, .55, 1], walk: [.24, .82, .5], ink: [1, .98, .94] };
+const COL = { touch: [1, .965, .88], sound: [1, .24, .15], photo: [1, .76, .16], air: [.34, .55, 1], ink: [1, .98, .94] };
 /* the ball leans a little, like one resting in a hand */
 const TX = .66, TZ = -.24, cx = Math.cos(TX), sx = Math.sin(TX), cz = Math.cos(TZ), sz = Math.sin(TZ);
 const toWorld = (X, Y, Z) => { const y1 = Y * cx - Z * sx, z1 = Y * sx + Z * cx; return [X * cz - y1 * sz, X * sz + y1 * cz, z1]; };

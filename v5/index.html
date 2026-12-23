@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Temari</title>
-<meta name="claude:search" content="A pocket ambient instrument on one screen: an aluminium device with a round dot-matrix display showing a turning thread ball. Touch the ball to stitch notes that always fit, record a sound around you and hear it come back in tune, turn a photo into notes, walk to set the pace, then keep what you heard on a shelf of dot balls. Like a music box, a sampler and a calm generative synth in one.">
+<meta name="claude:search" content="A pocket ambient instrument on one screen: an aluminium device with a round dot-matrix display showing a turning thread ball. Touch the ball to stitch notes that always fit, record a sound around you and hear it come back in tune, turn a photo into notes, then keep what you heard on a shelf of dot balls. Like a music box, a sampler and a calm generative synth in one.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="description" content="Temari turns what surrounds you into calm music.">
 <meta name="theme-color" content="#e9e9e6">
@@ -21,6 +21,7 @@
 
   <section class="plate" id="plate">
    <button class="q" id="help" aria-label="Help" aria-pressed="false">?</button>
+   <button class="q u" id="undo" data-h="undo" aria-label="Undo" aria-disabled="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.6 4.2 4 7.8l3.6 3.6M4.4 7.8h7.2a4.1 4.1 0 0 1 0 8.2H8.4"/></svg></button>
    <i class="lamp" id="lamp" aria-hidden="true"></i>
    <div class="ring" id="ring" role="slider" tabindex="0" aria-label="Turning speed" aria-valuemin="0" aria-valuemax="100" data-h="ring">
     <div class="knurl" id="knurl"><i></i></div>
@@ -36,7 +37,6 @@
   <section class="senses ballside">
    <button class="k" id="listen" data-h="listen"><i></i><b>Listen</b></button>
    <button class="k" id="look" data-h="look"><i></i><b>Look</b></button>
-   <button class="k" id="walk" data-h="walk"><i></i><b>Walk</b></button>
   </section>
   <section class="keys ballside">
    <button class="k blk" id="play" data-h="play" aria-pressed="false"><i></i><b>Play</b></button>

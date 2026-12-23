@@ -44,16 +44,26 @@ async function makeTap(ch, cb) {
   const z = ac.createGain(); z.gain.value = 0; n.connect(z); z.connect(ac.destination); return n;
 }
 
+/* the slow sums are done before the first touch, so the first note answers at once */
+const early = new Map(); let ESR = 48000; try { ESR = +localStorage.getItem('temari5rate') || ESR; } catch (e) {} /* the rate of this device, learnt the first time */
+E.ready = async function () { if (E.ac) return; early.set('room', D.room(ESR, 6.5, 1.15)); for (const r of [5, 6, 7, 4, 8, 3, 9, 2, 10, 1, 11, 0]) { await rest(); if (E.ac) return; const k = MOODS[S.mood].inst, m = rowNote(S.mood, r); early.set(k + m, D.note(k, m, ESR)); } };
+const soon = (k, sr) => sr === ESR && early.get(k);
+
+/* what is remembered is only what was heard: a clock that stops when the recording does */
+let cuts = [], offAt = 0;
+const rolling = on => { const t = E.ac.currentTime; if (on) { if (offAt != null) { cuts.push([offAt, t - offAt]); offAt = null; } } else if (offAt == null) offAt = t; };
+const rolled = t => { let s = t; for (const [a, l] of cuts) if (t > a) s -= Math.min(l, t - a); return offAt != null && t > offAt ? s - (t - offAt) : s; };
+
 /* ---------- start: must be called from a touch ---------- */
 E.start = function () {
   if (E.ac) { if (E.ac.state !== 'running') E.ac.resume(); return; }
   session('playback');
   const ac = E.ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }), G = v => { const g = ac.createGain(); g.gain.value = v; return g; };
-  ac.resume(); const sr = ac.sampleRate;
+  ac.resume(); const sr = ac.sampleRate; try { localStorage.setItem('temari5rate', sr); } catch (e) {}
   N.mix = G(1); N.rin = G(1); N.ein = G(1);
   /* room */
   N.rv = ac.createConvolver(); N.rv.normalize = false; N.rout = G(.5); N.rin.connect(N.rv); N.rv.connect(N.rout);
-  { const r = D.room(sr, 6.5, 1.15); N.rv.buffer = stereo(r[0], r[1]); }
+  { const r = soon('room', sr) || D.room(sr, 6.5, 1.15); early.delete('room'); N.rv.buffer = stereo(r[0], r[1]); }
   /* echo: two sides, each repeat darker */
   const dl = ac.createDelay(3), dr = ac.createDelay(3), f1 = ac.createBiquadFilter(), f2 = ac.createBiquadFilter(), fb = G(.44), pl = ac.createStereoPanner(), pr = ac.createStereoPanner(); f1.frequency.value = 2300; f2.type = 'highpass'; f2.frequency.value = 260; pl.pan.value = -.7; pr.pan.value = .7;
   N.ein.connect(dl); dl.connect(f1); f1.connect(f2); f2.connect(pl); f2.connect(dr); dr.connect(pr); dr.connect(fb); fb.connect(dl); N.dl = dl; N.dr = dr; N.eout = G(.2); pl.connect(N.eout); pr.connect(N.eout); { const s = G(.35); N.eout.connect(s); s.connect(N.rin); }
@@ -69,7 +79,7 @@ E.start = function () {
   N.fade = G(0); N.low.connect(c); c.connect(N.fade); N.pre = G(.88); N.fade.connect(N.pre); N.pre.connect(lim); N.out = G(.92); lim.connect(N.out); N.out.connect(ac.destination);
   N.an = ac.createAnalyser(); N.an.fftSize = 1024; N.out.connect(N.an); N.anb = new Float32Array(1024);
   /* threads */
-  [['air', .55, 0], ['touch', .5, .5], ['sound', .6, .35], ['photo', .7, .25], ['walk', .25, .1]].forEach(([k, r, e]) => { const b = G(0), rs = G(r), es = G(e); b.connect(N.mix); b.connect(rs); rs.connect(N.rin); b.connect(es); es.connect(N.ein); N[k] = b; }); N.walk.gain.value = .5;
+  [['air', .55, 0], ['touch', .5, .5], ['sound', .6, .35], ['photo', .7, .25]].forEach(([k, r, e]) => { const b = G(0), rs = G(r), es = G(e); b.connect(N.mix); b.connect(rs); rs.connect(N.rin); b.connect(es); es.connect(N.ein); N[k] = b; });
   N.syn = G(1); N.syn.connect(N.touch); N.sa = ac.createAnalyser(); N.sa.fftSize = 2048; N.syn.connect(N.sa); N.vib = ac.createOscillator(); N.vib.frequency.value = 5.1; N.vib.start();
   N.airlp = ac.createBiquadFilter(); N.airlp.frequency.value = 900; N.airlp.Q.value = .3; { const g = G(.3); N.airlp.connect(g); g.connect(N.air); } N.texG = G(0); N.texG.connect(N.air);
   /* the last three minutes are always remembered */
@@ -89,7 +99,7 @@ E.apply = function (now) {
 
 /* ---------- preparing sounds, a little at a time so nothing stutters ---------- */
 const rest = () => new Promise(r => setTimeout(r, 0));
-function buf(kind, m) { const k = kind + m; let b = cache.get(k); if (!b) { b = mono(D.note(kind, m, E.ac.sampleRate)); cache.set(k, b); } return b; }
+function buf(kind, m) { const k = kind + m; let b = cache.get(k); if (!b) { b = mono(soon(k, E.ac.sampleRate) || D.note(kind, m, E.ac.sampleRate)); early.delete(k); cache.set(k, b); } return b; }
 async function prepare() { E.prep = true; try { await prepareAll(); } finally { E.prep = false; } }
 async function prepareAll() {
   const id = ++job, M = MOODS[S.mood], sr = E.ac.sampleRate; cache = new Map([...cache].filter(([k]) => k.startsWith(M.inst) || k.startsWith(M.eye)));
@@ -97,14 +107,15 @@ async function prepareAll() {
   if (S.photo) for (const n of S.photo.notes) { buf(M.eye, rowNote(S.mood, n.r)); await rest(); if (id !== job) return; }
   const tx = D.texture(M.tex, sr); await rest(); if (id !== job) return;
   { const s = E.ac.createBufferSource(), g = E.ac.createGain(), t = E.ac.currentTime; s.buffer = stereo(tx[0], tx[1]); s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(M.tg, t + 4); s.connect(g); g.connect(N.air); s.start(); if (texSrc) { texSrc.g.gain.setTargetAtTime(0, t, 1.2); texSrc.s.stop(t + 7); } texSrc = { s, g }; }
-  if (S.sound) await tune(id);
+  if (S.sound && !(tunedTo && tunedTo[0] === S.sound && tunedTo[1] === S.mood)) await tune(id);
 }
 /* put the recording in tune with this mood: one ringing bed per chord, one struck note per event */
+let tunedTo = null;
 async function tune(id) {
   const q = S.sound, M = MOODS[S.mood], sr = E.ac.sampleRate, nb = [], nh = []; let y = q.y; if (q.sr !== sr) y = resample(y, q.sr, sr);
   for (const n of q.notes) { nh.push(mono(D.struck(y, sr, Math.min(y.length - 64, n.at * sr / q.sr | 0), rowNote(S.mood, n.r), q.pitch))); await rest(); if (id !== job) return; }
   for (const c of M.chords) { const up = c.slice(-4).map(m => m < 55 ? m + 12 : m), b = D.tuned(y, sr, up, 9); nb.push(stereo(b[0], b[1])); await rest(); if (id !== job) return; }
-  hits = nh; beds = nb; if (E.playing) startBed(E.ac.currentTime + .05);
+  hits = nh; beds = nb; tunedTo = [q, S.mood]; if (E.playing) startBed(E.ac.currentTime + .05);
 }
 function resample(x, a, b) { const n = x.length * b / a | 0, y = new Float32Array(n), k = a / b; for (let i = 0; i < n; i++) { const p = i * k, j = p | 0, u = p - j; y[i] = x[j] * (1 - u) + (x[j + 1] || 0) * u; } return y; }
 
@@ -128,7 +139,7 @@ function tick() {
   const tv = 32 / period(); if (Math.abs(tv - E.A.v) > 1e-4) { const p = E.pos(); E.A = { t: now, p, v: E.A.v + (tv - E.A.v) * .12 }; }
   const ahead = document.hidden ? 1.6 : E.prep ? .5 : .13; N.airlp.frequency.setTargetAtTime(620 + (1 - S.calm * .6) * 900 * (.55 + .45 * Math.sin(now * .21)), now, .6);
   for (let g = 0; g < 200; g++) { const tn = E.A.t + (E.next - E.A.p) / E.A.v; if (tn > now + ahead) break; step(E.next, Math.max(tn, now + .004)); E.next++; }
-  const cut = now - KEEP - 5; while (E.log.length && E.log[0].t < cut) E.log.shift(); if (!E.poslog.length || now - E.poslog[E.poslog.length - 1][0] > .4) { E.poslog.push([now, E.pos()]); if (E.poslog.length > KEEP * 3) E.poslog.shift(); }
+  const old = rolled(now) - KEEP - 5; while (E.log.length && rolled(E.log[0].t) < old) E.log.shift(); if (!E.poslog.length || now - E.poslog[E.poslog.length - 1][0] > .4) { E.poslog.push([now, E.pos()]); if (E.poslog.length > KEEP * 3) E.poslog.shift(); }
 }
 function step(n, t) {
   if (n >= E.nextChord) { E.nextChord = n + chordSteps(period()); if (n > 0) E.chord = (E.chord + 1) % 4; startAir(t); startBed(t); }
@@ -145,7 +156,7 @@ function sing(th, i, q, t, v) {
   else hit(buf(M.inst, rowNote(S.mood, q.r)), t, v * .62, pan, N.touch);
   mark(th, q, t, v);
 }
-function mark(th, q, t, v) { const e = { t, th, k: q.k, r: q.r, v }; E.fx.push(e); E.log.push(e); if (E.fx.length > 60) E.fx.shift();
+E.mark = mark; function mark(th, q, t, v) { const e = { t, th, k: q.k, r: q.r, v }; E.fx.push(e); E.log.push(e); if (E.fx.length > 60) E.fx.shift();
 }
 
 /* ---------- the synth: two soft oscillators and a sub, one filter, one envelope ---------- */
@@ -164,7 +175,9 @@ E.synOn = function (r, t, v, x0, y0) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + at); g.gain.setTargetAtTime(level * .72, t + at, .5); lp.connect(g); g.connect(N.syn);
   const q = { f, done: false, move(n) { const T = ac.currentTime; q.f = D.mtof(rowNote(S.mood, n)); o.forEach((x, i) => x.frequency.setTargetAtTime(q.f * MU[i], T, .035)); q.tone(); }, tone() { if (ac.currentTime > t) lp.frequency.cancelScheduledValues(ac.currentTime); lp.frequency.setTargetAtTime(cut(q.f, my), ac.currentTime, .05); }, shape: body,
     mod(a, b) { mx = a; my = b; const T = ac.currentTime; vb.gain.setTargetAtTime(34 * wv(), T, .06); wb.gain.setTargetAtTime(1100 * wv(), T, .06); top.gain.setTargetAtTime(.5 * wd(), T, .06); o[0].detune.setTargetAtTime(-6 - 18 * wd(), T, .06); o[1].detune.setTargetAtTime(6 + 18 * wd(), T, .06); body(); q.tone(); },
+    quick(T) { q.done = true; g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(0, T, .06); o.forEach(x => x.stop(T + .5)); voices = voices.filter(z => z !== q); },
     off(T) { if (q.done) return; q.done = true; const rl = .07 + 1.1 * S.syn.slow; if (T > ac.currentTime + .02) { g.gain.setTargetAtTime(0, T, rl); } else { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(T); else { const z = g.gain.value; g.gain.cancelScheduledValues(T); g.gain.setValueAtTime(z, T); } g.gain.setTargetAtTime(0, T, rl); } o.forEach(x => x.stop(T + rl * 7)); o[0].onended = () => { g.disconnect(); N.vib.disconnect(vb); N.vib.disconnect(wb); voices = voices.filter(z => z !== q); }; } };
+  if (voices.length > 15) { const z = voices.find(z => !z.hand); if (z) z.quick(ac.currentTime); }
   voices.push(q); const live = voices.filter(z => !z.done); if (live.length > 9) live[0].off(t); return q;
 };
 E.synApply = () => { if (!E.ac) return; voices.forEach(v => { v.shape(); v.tone(); }); };
@@ -174,8 +187,8 @@ E.scope = b => { if (!E.ac) return false; N.sa.getFloatTimeDomainData(b); return
 /* ---------- what you can do ---------- */
 E.play = function (on) {
   E.start(); const t = E.ac.currentTime; if (on === E.playing) return; N.fade.gain.cancelScheduledValues(t);
-  if (on) { session('playback'); E.playing = true; E.A = { t, p: E.A.p, v: 32 / period() }; E.next = Math.floor(E.A.p) + 1; E.nextChord = E.next; N.fade.gain.setTargetAtTime(1, t, .25); }
-  else { E.A = { t, p: E.pos(), v: E.A.v }; E.playing = false; N.fade.gain.setTargetAtTime(0, t, .35); stopAir(t, .5); if (bed) { bed.s.stop(t + 3); bed = null; } }
+  if (on) { session('playback'); E.playing = true; if (!E.hush) rolling(true); E.A = { t, p: E.A.p, v: 32 / period() }; E.next = Math.floor(E.A.p) + 1; E.nextChord = E.next; N.fade.gain.setTargetAtTime(1, t, .25); }
+  else { E.A = { t, p: E.pos(), v: E.A.v }; E.playing = false; rolling(false); N.fade.gain.setTargetAtTime(0, t, .35); stopAir(t, .5); if (bed) { bed.s.stop(t + 3); bed = null; } }
 };
 /* touch the ball: hear it now, and it stays */
 E.stitch = function (k, r, quiet) {
@@ -184,27 +197,26 @@ E.stitch = function (k, r, quiet) {
   S.touch.push({ k, r, skip: quiet ? 0 : E.next + 3 }); if (S.touch.length > 28) S.touch.shift();
 };
 E.motif = function () { const p = Math.floor(E.pos()), a = [2, 5, 8, 13, 18, 21, 24, 29], rows = [5, 7, 6, 8, 4, 6, 9, 3]; a.forEach((o, i) => S.touch.push({ k: (p + o) % 32, r: clamp(rows[i] + (Math.random() * 3 | 0) - 1, 0, 11), skip: 0 })); };
-E.setMood = function (m) { S.mood = m; if (E.ac) { E.nextChord = E.next; hits = []; beds = []; prepare(); } };
+E.setMood = function (m) { S.mood = m; if (E.ac) { E.nextChord = E.next; hits = []; beds = []; tunedTo = null; prepare(); } };
 E.setSound = function (h, sr) {
-  if (!h) { S.sound = null; hits = []; beds = []; if (bed) { const t = E.ac.currentTime; bed.g.gain.setTargetAtTime(0, t, .4); bed.s.stop(t + 3); bed = null; } return; }
+  if (!h) { S.sound = null; hits = []; beds = []; tunedTo = null; if (bed) { const t = E.ac.currentTime; bed.g.gain.setTargetAtTime(0, t, .4); bed.s.stop(t + 3); bed = null; } return; }
   const ev = h.events, order = ev.map((e, i) => [e.bright, i]).sort((a, b) => a[0] - b[0]), rank = []; order.forEach(([, i], j) => rank[i] = j); const used = new Set();
   const notes = ev.map((e, i) => { let k = Math.round(e.u * 37); while (used.has(k)) k++; used.add(k); return { k: k % 40, r: clamp(Math.round(1 + rank[i] * 9 / Math.max(1, ev.length - 1)), 0, 11), at: e.at }; });
-  S.sound = { y: h.y, sr, pitch: h.pitch, notes }; hits = []; beds = []; S.mute.sound = false; const id = ++job; E.apply(); return tune(id).then(() => { if (id === job) prepare(); });
+  return E.putSound({ y: h.y, sr, pitch: h.pitch, notes });
 };
+E.putSound = function (q) { S.sound = q; hits = []; beds = []; tunedTo = null; S.mute.sound = false; const id = ++job; E.apply(); return tune(id).then(() => { if (id === job) prepare(); }); };
 /* the moment of the trick: first the real sound, then the room closes around it */
 E.reveal = function () { const q = S.sound; if (!q) return; const t = E.ac.currentTime, s = E.ac.createBufferSource(), g = E.ac.createGain(), f = E.ac.createBiquadFilter(), d = q.y.length / q.sr; s.buffer = mono(q.y, q.sr); f.frequency.setValueAtTime(14000, t); f.frequency.exponentialRampToValueAtTime(500, t + d + .3); g.gain.setValueAtTime(.55, t); g.gain.linearRampToValueAtTime(.12, t + d); s.connect(f); f.connect(g); g.connect(N.mix); const w = E.ac.createGain(); w.gain.setValueAtTime(.05, t); w.gain.linearRampToValueAtTime(1, t + d); g.connect(w); w.connect(N.rin); s.start(t); };
 E.setPhoto = function (p) { S.photo = p; if (p) { S.mute.photo = false; E.apply(); } };
-E.foot = function () { hit(buf(MOODS[S.mood].inst === 'mallet' ? 'mallet' : 'mallet', MOODS[S.mood].chords[E.chord % 4][0] + (E.footn = (E.footn || 0) + 1) % 2 * 12), E.ac.currentTime + .003, .55, 0, N.walk); };
-E.setPeriod = T => { S.turn = clamp(Math.log(T / 48) / Math.log(.2), 0, 1); E.apply(); };
 E.measure = function () { if (!E.ac || !E.playing) return E.level *= .92; N.an.getFloatTimeDomainData(N.anb); let s = 0; for (const v of N.anb) s += v * v; const l = Math.sqrt(s / 1024); return E.level += (l - E.level) * (l > E.level ? .4 : .06); };
 
 /* listen to the room. The music steps aside while it does */
 E.listen = async function (onlevel) {
   E.start(); const md = navigator.mediaDevices; if (!md || !md.getUserMedia) throw new Error('nomic'); let st;
   session('play-and-record'); try { st = await md.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch (e) { session('playback'); throw e; }
-  E.hush = true; const t = E.ac.currentTime; N.fade.gain.cancelScheduledValues(t); N.fade.gain.setTargetAtTime(0, t, .06); await new Promise(r => setTimeout(r, E.playing ? 380 : 120)); if (E.ac.state !== 'running') await E.ac.resume();
+  E.hush = true; rolling(false); const t = E.ac.currentTime; N.fade.gain.cancelScheduledValues(t); N.fade.gain.setTargetAtTime(0, t, .06); await new Promise(r => setTimeout(r, E.playing ? 380 : 120)); if (E.ac.state !== 'running') await E.ac.resume();
   const src = E.ac.createMediaStreamSource(st), parts = []; let n = 0; const tap = await makeTap(1, l => { parts.push(Float32Array.from(l)); n += l.length; let p = 0; for (let i = 0; i < l.length; i += 4) p = Math.max(p, Math.abs(l[i])); onlevel(p, n / E.ac.sampleRate); }); src.connect(tap);
-  return { stop() { src.disconnect(); tap.disconnect(); st.getTracks().forEach(x => x.stop()); session('playback'); E.hush = false; if (E.playing) N.fade.gain.setTargetAtTime(1, E.ac.currentTime + .2, .5); const x = new Float32Array(n); let o = 0; for (const p of parts) { x.set(p, o); o += p.length; } return x; } };
+  return { stop() { src.disconnect(); tap.disconnect(); st.getTracks().forEach(x => x.stop()); session('playback'); E.hush = false; if (E.playing) rolling(true); if (E.playing) N.fade.gain.setTargetAtTime(1, E.ac.currentTime + .2, .5); const x = new Float32Array(n); let o = 0; for (const p of parts) { x.set(p, o); o += p.length; } return x; } };
 };
 E.decode = async function (file) { E.start(); const a = await file.arrayBuffer(), b = await new Promise((ok, no) => { const p = E.ac.decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); const sr = b.sampleRate, n = Math.min(b.length, sr * 8 | 0); let o = 0;
   if (b.length > n) { const c = b.getChannelData(0), h = sr >> 1; let best = -1; for (let i = 0; i + n < b.length; i += h) { let s = 0; for (let j = i; j < i + n; j += 32) s += Math.abs(c[j]); if (s > best * 1.02) { best = s; o = i; } } }
@@ -214,9 +226,8 @@ E.decode = async function (file) { E.start(); const a = await file.arrayBuffer()
 E.keep = function () {
   if (!ring || ring.n < 5 * E.ac.sampleRate) return null; const sr = E.ac.sampleRate, n = ring.n, m = ring.L.length, st = (ring.w - n + m) % m, pcm = new Int16Array(n * 2), fi = 1.2 * sr, fo = 3.5 * sr;
   for (let i = 0; i < n; i++) { const g = Math.min(1, i / fi) * Math.min(1, (n - 1 - i) / fo), k = (st + i) % m; pcm[i * 2] = ring.L[k] * g; pcm[i * 2 + 1] = ring.R[k] * g; }
-  /* the log lives in clock time; pauses are cut out of the audio, so walk back from now */
-  const now = E.ac.currentTime, dur = n / sr, t0 = now - dur; const P = E.poslog.filter(p => p[0] >= t0 - 1).map(p => [+(p[0] - t0).toFixed(2), +p[1].toFixed(2)]); P.push([dur, +E.pos().toFixed(2)]);
-  const ev = E.log.filter(e => e.t >= t0 && e.t <= now).map(e => [+(e.t - t0).toFixed(3), e.th[0], e.k, e.r, +e.v.toFixed(2)]); ring.n = 0; ring.w = 0;
+  const at = E.ac.currentTime, now = rolled(at), dur = n / sr, t0 = now - dur; const P = E.poslog.map(p => [rolled(p[0]), p[1]]).filter(p => p[0] >= t0 - 1).map(p => [+(p[0] - t0).toFixed(2), +p[1].toFixed(2)]); P.push([dur, +E.pos().toFixed(2)]);
+  const ev = E.log.filter(e => e.t <= at && rolled(e.t) >= t0).map(e => [+(rolled(e.t) - t0).toFixed(3), e.th[0], e.k, e.r, +e.v.toFixed(2)]); ring.n = 0; ring.w = 0;
   return { pcm, sr, dur, ev, pos: P };
 };
 E.heard = () => ring ? ring.n / E.ac.sampleRate : 0;
