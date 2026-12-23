@@ -13,7 +13,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
 #stage{position:fixed;inset:var(--t) 0 var(--b);touch-action:none}
 .dev{position:absolute;left:50%;top:50%;width:374px;height:828px;transform-origin:0 0;border-radius:44px;padding:calc(15px + 7px*var(--k)) 18px calc(15px + 5px*var(--k));display:grid;gap:calc(9px + 4px*var(--k));
- grid-template-rows:calc(46px + 12px*var(--k)) minmax(0,1fr) calc(35px + 7px*var(--k)) calc(74px + 24px*var(--k)) calc(54px + 24px*var(--k)) calc(44px + 12px*var(--k));
+ grid-template-rows:calc(46px + 12px*var(--k)) minmax(0,1fr) calc(35px + 7px*var(--k)) calc(46px + 16px*var(--k)) calc(75px + 26px*var(--k)) calc(47px + 17px*var(--k));
  background:var(--grain,none),linear-gradient(178deg,#e6e7e8,#d3d5d7 38%,#c6c8cb 78%,#bcbfc2);
  box-shadow:inset 0 0 0 1px #aeb1b4,inset 0 2px 1px 1px rgba(255,255,255,.95),inset 0 -3px 3px rgba(255,255,255,.28),inset 3px 0 3px -2px rgba(255,255,255,.7),inset -3px 0 3px -2px rgba(255,255,255,.5),0 1px 1px rgba(0,0,0,.25),0 26px 44px -14px rgba(40,42,46,.5),0 60px 90px -40px rgba(40,42,46,.45)}
 header{display:flex;justify-content:space-between;align-items:flex-start;padding:0 1px}
@@ -52,6 +52,7 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .th.off s::after,.th:not(.has) s::after{background:#74777c}
 
 .knobs{display:grid;grid-template-columns:repeat(3,1fr)}
+.knobs.ballside .kn{padding-top:calc(2px + 5px*var(--k))}
 .kn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;touch-action:none;cursor:ns-resize;border-radius:20px}
 .kn .d{position:relative;width:calc(58px + 16px*var(--k));height:calc(58px + 16px*var(--k))}
 .kn svg{position:absolute;inset:-7px;width:calc(100% + 14px);height:calc(100% + 14px);overflow:visible}
@@ -60,7 +61,8 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .kn.b .c{background:radial-gradient(circle at 36% 26%,#5a5d62,#2b2c2f 45%,#151618);box-shadow:0 0 0 1px #0b0b0c,0 6px 9px -2px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.25)}.kn.b .c::after{background:#fff}
 .kn b{font:600 11.5px/1 Inter;letter-spacing:.02em;color:#4d5054}
 
-.senses{display:grid;grid-template-columns:1.3fr 1fr;gap:9px}.keys{display:grid;grid-template-columns:1.12fr repeat(4,1fr);gap:8px}.keys .k b{left:10px;font-size:calc(12.5px + .8px*var(--k))}.keys .k i{right:9px}
+/* each key sits under the layer it feeds: Mood-Air, Synth-Touch, Listen-Sound, Look-Photo */
+.keys{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px}.src{grid-template-columns:repeat(4,1fr);margin-top:-3px}.keys .k b{left:12px;font-size:calc(13px + 1px*var(--k))}.keys .k i{right:10px}
 .synside{display:none!important}.syn .synside{display:grid!important}.syn .ballside{display:none!important}
 .board{grid-row:3/7;margin:0 -7px 0 0;grid-template-rows:calc(62px + 18px*var(--k)) minmax(0,1fr);gap:calc(6px + 6px*var(--k))}.board .kn .d{width:calc(47px + 11px*var(--k));height:calc(47px + 11px*var(--k))}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;min-height:0;align-items:center}.duo>*{min-height:0}#petals{height:100%;max-height:218px;aspect-ratio:200/202;overflow:visible;touch-action:none}
@@ -81,8 +83,8 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .dev.help [data-h]{outline:1.5px dashed rgba(223,31,26,.7);outline-offset:2px}.dev.help .ring{border-radius:50%}.dev.help #cv{outline-offset:-5px}
 
 /* lying down: screen on the left, controls on the right */
-.dev.wide{width:804px;height:366px;border-radius:40px;padding:18px 20px;grid-template-columns:334px 1fr;gap:10px 20px;grid-template-rows:46px 36px minmax(0,1fr) 62px 50px}
-.wide .plate{grid-area:1/1/6/2}.wide header{grid-area:1/2}.wide .threads{grid-area:2/2}.wide .knobs{grid-area:3/2}.wide .board .knobs{grid-area:auto}.wide .kn{justify-content:center;gap:11px}.wide .senses{grid-area:4/2}.wide .keys{grid-area:5/2}.wide .board{grid-area:2/2/6/3;margin:0}
+.dev.wide{width:804px;height:366px;border-radius:40px;padding:18px 20px;grid-template-columns:334px 1fr;gap:10px 20px;grid-template-rows:46px 36px 54px minmax(0,1fr) 54px}
+.wide .plate{grid-area:1/1/6/2}.wide header{grid-area:1/2}.wide .threads{grid-area:2/2}.wide .src{grid-area:3/2}.wide .knobs{grid-area:4/2}.wide .board .knobs{grid-area:auto}.wide .kn{justify-content:center;gap:11px}.wide .keys:not(.src){grid-area:5/2}.wide .board{grid-area:2/2/6/3;margin:0}
 
 /* sheets */
 #veil{position:fixed;inset:0;background:rgba(24,25,27,.42);opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}#veil.on{opacity:1;pointer-events:auto}

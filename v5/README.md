@@ -14,7 +14,8 @@ The round screen is a thread ball that turns. Whatever you touch, record or phot
 | **Look** | A photo becomes notes, a skin for the ball and a mood |
 | **Undo** (round arrow) | Takes back the last change to the ball, up to 60 steps: notes, sound, photo, unpicking, opening a piece |
 | **Synth** | A stick for the left thumb that shapes the tone (bright, dark, wave, wide; stays put, tap to centre) and a five-petal flower for the right, one note per petal, outer half = higher. Knobs Shape, Open, Slow. Stitch keeps what you play on the ball |
-| Play, Mood, Keep, Shelf | Start/stop, six places, save the last 3 minutes, your collection |
+| Mood, Synth, Listen, Look | Each key sits under the layer it feeds: Air, Touch, Sound, Photo |
+| Play, Keep, Shelf | Start/stop, save the last 3 minutes, your collection. Mood goes through six places |
 
 No build step, no libraries, no accounts, nothing leaves the phone, works offline.
 
