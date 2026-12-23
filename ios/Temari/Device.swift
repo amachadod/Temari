@@ -108,6 +108,7 @@ final class Device: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScri
         let js = """
         const w = ms => new Promise(r => setTimeout(r, ms)), E = window.TEMARI; await w(4500);
         const o = { secure: isSecureContext, mic: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia), native: !!window.webkit.messageHandlers.temari, lang: navigator.language, w: innerWidth, h: innerHeight, session: 'audioSession' in navigator, fonts: document.fonts.check('800 20px Doto') };
+        const st = document.querySelector('#stage').getBoundingClientRect(), dv = document.querySelector('#dev').getBoundingClientRect(); o.free = [st.top, innerHeight - st.bottom].map(Math.round); o.body = [dv.left, dv.top, dv.right, dv.bottom].map(Math.round);
         o.mp4 = !!window.MediaRecorder && MediaRecorder.isTypeSupported('video/mp4'); o.capture = !!HTMLCanvasElement.prototype.captureStream;
         document.querySelector('#play').click(); await w(12500); o.state = E.ac.state; o.rate = E.ac.sampleRate; o.worklet = E.nodes.worklet; o.heard = E.heard(); o.level = E.level;
         document.querySelector('#keep').click(); await w(1500);

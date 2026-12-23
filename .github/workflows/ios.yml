@@ -9,6 +9,7 @@ on:
     inputs:
       upload: { description: Sign and send to App Store Connect, type: boolean, default: false }
 permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
 jobs:
   check:
     if: ${{ !inputs.upload }}
