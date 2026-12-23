@@ -12,7 +12,7 @@ permissions: { contents: read }
 jobs:
   check:
     if: ${{ !inputs.upload }}
-    runs-on: macos-26
+    runs-on: macos-26-intel # the arm64 machines are often busy
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
