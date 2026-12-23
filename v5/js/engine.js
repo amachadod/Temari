@@ -138,7 +138,7 @@ function step(n, t) {
   }
 }
 function sing(th, i, q, t, v) {
-  if (q.s) { const d = Math.max(.12, q.d / E.A.v); (q.c ? [0, 2, 4] : [0]).forEach(o => E.synOn(q.r + o, t, v * (q.c ? .62 : 1)).off(t + d)); mark(th, q, t, v); return; }
+  if (q.s) { const d = Math.max(.12, q.d / E.A.v); (q.c ? [0, 2, 4] : [0]).forEach(o => E.synOn(q.r + o, t, v * (q.c ? .62 : 1), q.x, q.y).off(t + d)); mark(th, q, t, v); return; }
   const M = MOODS[S.mood], pan = (Math.random() - .5) * .5; let b;
   if (th === 'sound') { b = hits[i]; if (!b) return; hit(b, t, v * .5, pan, N.sound); }
   else if (th === 'photo') hit(buf(M.eye, rowNote(S.mood, q.r)), t, v * .4, pan * 1.5, N.photo);
@@ -153,18 +153,22 @@ const waves = new Map(); let voices = [];
 function wave(x) { const q = Math.round(x * 24), c = waves.get(q); if (c) return c; const n = 48, im = new Float32Array(n), re = new Float32Array(n), u = q / 24 * 3, i = Math.min(2, u | 0), f = u - i;
   const H = [h => h === 1 ? 1 : 0, h => h % 2 ? (h % 4 === 1 ? 1 : -1) * .81 / (h * h) : 0, h => (h % 2 ? 1 : -1) * .64 / h, h => h % 2 ? 1.1 / h : 0]; for (let h = 1; h < n; h++) im[h] = H[i](h) * (1 - f) + H[i + 1](h) * f; const w = E.ac.createPeriodicWave(re, im); waves.set(q, w); return w; }
 E.waveAt = p => { const u = S.syn.shape * 3, i = Math.min(2, u | 0), f = u - i, a = [Math.sin(p * D.TAU), 1 - 4 * Math.abs(((p + .75) % 1) - .5), 1 - 2 * ((p + .5) % 1), p < .5 ? .8 : -.8]; a[2] = -a[2]; return a[i] * (1 - f) + a[i + 1] * f; };
-const cut = (f, y) => clamp(190 * Math.pow(48, S.syn.open) * Math.pow(f / 261, .4) * Math.pow(2, y * 1.5), 80, 14000);
-E.synOn = function (r, t, v) {
-  const ac = E.ac, y = S.syn, f = D.mtof(rowNote(S.mood, r)), w = wave(y.shape), lp = ac.createBiquadFilter(), g = ac.createGain(), o = [], vb = ac.createGain(), at = .006 + 1.5 * y.slow * y.slow, level = .15 * v * (1 - .38 * y.shape) * Math.pow(clamp(300 / f, .4, 1.6), .25); vb.gain.value = 0; N.vib.connect(vb);
-  [[1, -6, -.45], [1, 6, .45], [.5, 0, 0]].forEach(([m, d, p], i) => { const x = ac.createOscillator(), a = ac.createGain(), pn = ac.createStereoPanner(); if (i < 2) x.setPeriodicWave(w); x.frequency.setValueAtTime(f * m, t); x.detune.value = d; vb.connect(x.detune); a.gain.value = i < 2 ? .62 : .42; pn.pan.value = p; x.connect(a); a.connect(pn); pn.connect(lp); x.start(t); o.push(x); });
-  const c = cut(f, 0); lp.Q.value = 1.6; lp.frequency.setValueAtTime(clamp(c * (1 + 2.6 * (1 - y.slow)), 80, 15000), t); lp.frequency.setTargetAtTime(c, t + at * .5, .12 + .5 * y.slow);
+const cut = (f, y) => clamp(190 * Math.pow(48, S.syn.open) * Math.pow(f / 261, .4) * Math.pow(2, y * 2.1), 80, 14000);
+/* x: left = waver, right = wide. y: up = bright, down = dark. The stick shapes the tone, never the notes */
+E.synOn = function (r, t, v, x0, y0) {
+  const ac = E.ac, y = S.syn, f = D.mtof(rowNote(S.mood, r)), lp = ac.createBiquadFilter(), g = ac.createGain(), o = [], vb = ac.createGain(), wb = ac.createGain(), top = ac.createGain(), at = .006 + 1.5 * y.slow * y.slow, level = .15 * v * (1 - .38 * y.shape) * Math.pow(clamp(300 / f, .4, 1.6), .25), MU = [1, 1, .5, 2]; let mx = clamp(x0 || 0, -1, 1), my = clamp(y0 || 0, -1, 1), w = null;
+  const body = () => { const z = wave(clamp(y.shape + .45 * Math.max(0, my), 0, 1)); if (z !== w) { w = z; o.slice(0, 2).forEach(x => x.setPeriodicWave(w)); } }; /* pushing up adds edge as well as air */
+  const wv = () => Math.max(0, -mx), wd = () => Math.max(0, mx); vb.gain.value = 34 * wv(); wb.gain.value = 1100 * wv(); top.gain.value = .5 * wd(); N.vib.connect(vb); N.vib.connect(wb); wb.connect(lp.detune);
+  [[-6, -.45], [6, .45], [0, 0], [3, 0]].forEach(([d, p], i) => { const x = ac.createOscillator(), a = i === 3 ? top : ac.createGain(), pn = ac.createStereoPanner(); x.frequency.setValueAtTime(f * MU[i], t); x.detune.value = d * (1 + 3 * wd()); vb.connect(x.detune); if (i < 3) a.gain.value = i < 2 ? .62 : .42; pn.pan.value = p; x.connect(a); a.connect(pn); pn.connect(lp); x.start(t); o.push(x); });
+  body(); const c = cut(f, my); lp.Q.value = 1.6; lp.frequency.setValueAtTime(clamp(c * (1 + 2.6 * (1 - y.slow)), 80, 15000), t); lp.frequency.setTargetAtTime(c, t + at * .5, .12 + .5 * y.slow);
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + at); g.gain.setTargetAtTime(level * .72, t + at, .5); lp.connect(g); g.connect(N.syn);
-  const q = { f, y: 0, done: false, move(n) { const T = ac.currentTime; q.f = D.mtof(rowNote(S.mood, n)); o.forEach((x, i) => x.frequency.setTargetAtTime(q.f * (i < 2 ? 1 : .5), T, .035)); q.tone(); }, press(a) { q.y = a; vb.gain.setTargetAtTime(Math.max(0, a) * 16, ac.currentTime, .08); q.tone(); }, tone() { lp.frequency.setTargetAtTime(cut(q.f, q.y), ac.currentTime, .05); }, shape(z) { o[0].setPeriodicWave(z); o[1].setPeriodicWave(z); },
-    off(T) { if (q.done) return; q.done = true; const rl = .07 + 1.1 * S.syn.slow; if (T > ac.currentTime + .02) { g.gain.setTargetAtTime(0, T, rl); } else { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(T); else { const z = g.gain.value; g.gain.cancelScheduledValues(T); g.gain.setValueAtTime(z, T); } g.gain.setTargetAtTime(0, T, rl); } o.forEach(x => x.stop(T + rl * 7)); o[0].onended = () => { g.disconnect(); N.vib.disconnect(vb); voices = voices.filter(z => z !== q); }; } };
+  const q = { f, done: false, move(n) { const T = ac.currentTime; q.f = D.mtof(rowNote(S.mood, n)); o.forEach((x, i) => x.frequency.setTargetAtTime(q.f * MU[i], T, .035)); q.tone(); }, tone() { if (ac.currentTime > t) lp.frequency.cancelScheduledValues(ac.currentTime); lp.frequency.setTargetAtTime(cut(q.f, my), ac.currentTime, .05); }, shape: body,
+    mod(a, b) { mx = a; my = b; const T = ac.currentTime; vb.gain.setTargetAtTime(34 * wv(), T, .06); wb.gain.setTargetAtTime(1100 * wv(), T, .06); top.gain.setTargetAtTime(.5 * wd(), T, .06); o[0].detune.setTargetAtTime(-6 - 18 * wd(), T, .06); o[1].detune.setTargetAtTime(6 + 18 * wd(), T, .06); body(); q.tone(); },
+    off(T) { if (q.done) return; q.done = true; const rl = .07 + 1.1 * S.syn.slow; if (T > ac.currentTime + .02) { g.gain.setTargetAtTime(0, T, rl); } else { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(T); else { const z = g.gain.value; g.gain.cancelScheduledValues(T); g.gain.setValueAtTime(z, T); } g.gain.setTargetAtTime(0, T, rl); } o.forEach(x => x.stop(T + rl * 7)); o[0].onended = () => { g.disconnect(); N.vib.disconnect(vb); N.vib.disconnect(wb); voices = voices.filter(z => z !== q); }; } };
   voices.push(q); const live = voices.filter(z => !z.done); if (live.length > 9) live[0].off(t); return q;
 };
-E.synApply = () => { if (!E.ac) return; const w = wave(S.syn.shape); voices.forEach(v => { v.shape(w); v.tone(); }); };
-E.stitchSyn = function (k, r, d, c) { S.touch = S.touch.filter(q => !(q.k === k && q.r === r)); S.touch.push({ k, r, s: 1, d, c, skip: E.next + 3 }); if (S.touch.length > 28) S.touch.shift(); };
+E.synApply = () => { if (!E.ac) return; voices.forEach(v => { v.shape(); v.tone(); }); };
+E.stitchSyn = function (k, r, d, x, y) { S.touch = S.touch.filter(q => !(q.k === k && q.r === r)); S.touch.push({ k, r, s: 1, d, x, y, skip: E.next + 3 }); if (S.touch.length > 28) S.touch.shift(); };
 E.scope = b => { if (!E.ac) return false; N.sa.getFloatTimeDomainData(b); return true; };
 
 /* ---------- what you can do ---------- */

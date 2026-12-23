@@ -13,7 +13,7 @@ The round screen is a thread ball that turns. Whatever you touch, record or phot
 | **Listen** | Records up to 8 s and puts it in tune with the chords |
 | **Look** | A photo becomes notes, a skin for the ball and a mood |
 | **Walk** | The ball turns at the pace of your steps (or tap it in time) |
-| **Synth** | Turns the lower half into a playable synth: Shape, Open, Slow, 8 keys that always fit, Chord, Stitch, Lower/Higher |
+| **Synth** | Five petals, one per note of the scale (outer half = higher), and a stick that shapes the tone: bright, dark, wave, wide. Knobs Shape, Open, Slow. Stitch keeps what you play on the ball |
 | Play, Mood, Keep, Shelf | Start/stop, six places, save the last 3 minutes, your collection |
 
 No build step, no libraries, no accounts, nothing leaves the phone, works offline.
@@ -25,3 +25,5 @@ No build step, no libraries, no accounts, nothing leaves the phone, works offlin
 
 Test: `python3 -m http.server` in the repo root, then open `/v5/` on a phone-sized window.
 Every sound is synthesised or recorded by the person using it: no samples, so no audio licences to clear. Fonts: Doto and Inter (SIL OFL 1.1).
+
+The stick changes tone only, never chords: HiChord advertises its chord mapping and chord-modifying joystick as patented.

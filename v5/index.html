@@ -31,13 +31,12 @@
    <div id="toast" role="status"></div>
   </section>
 
-  <section class="threads" id="threads"></section>
+  <section class="threads ballside" id="threads"></section>
   <section class="knobs ballside" id="knobs"></section>
-  <section class="knobs synside" id="knobs2"></section>
   <section class="senses ballside">
-   <button class="k red" id="listen" data-h="listen"><i></i><b>Listen</b></button>
-   <button class="k yel" id="look" data-h="look"><i></i><b>Look</b></button>
-   <button class="k gre" id="walk" data-h="walk"><i></i><b>Walk</b></button>
+   <button class="k cc red" id="listen" data-h="listen"><i></i><b>Listen</b></button>
+   <button class="k cc yel" id="look" data-h="look"><i></i><b>Look</b></button>
+   <button class="k cc gre" id="walk" data-h="walk"><i></i><b>Walk</b></button>
   </section>
   <section class="keys ballside">
    <button class="k blk" id="play" data-h="play" aria-pressed="false"><i></i><b>Play</b></button>
@@ -47,14 +46,12 @@
    <button class="k" id="shelf" data-h="shelf"><b>Shelf</b></button>
   </section>
   <section class="board synside" id="board">
-   <div class="util">
-    <button class="k blk" id="toball" data-h="toball"><b>Ball</b></button>
-    <button class="k" id="chord" data-h="chord" aria-pressed="false"><i></i><b>Chord</b></button>
-    <button class="k on" id="sew" data-h="sew" aria-pressed="true"><i></i><b>Stitch</b></button>
-    <button class="k" id="low" data-h="oct"><b>Lower</b></button>
-    <button class="k" id="high" data-h="oct"><b>Higher</b></button>
+   <div class="knobs" id="knobs2"></div>
+   <div class="fan" id="fan">
+    <svg id="petals" data-h="notes" viewBox="0 0 338 230" aria-label="Five petals to play and a stick to shape the sound"></svg>
+    <button class="k blk corner" id="toball" data-h="toball"><b>Ball</b></button>
+    <button class="k corner r on" id="sew" data-h="sew" aria-pressed="true"><i></i><b>Stitch</b></button>
    </div>
-   <div class="notes" id="notes" data-h="notes"></div>
   </section>
  </div>
 </main>
