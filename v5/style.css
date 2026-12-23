@@ -103,5 +103,5 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .meta{text-align:center;margin-bottom:16px}.act{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.bar{height:3px;border-radius:2px;background:#dcdcd7;margin:0 24px 16px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--red)}
 .empty{text-align:center;padding:34px 16px}.empty p{max-width:300px;margin:0 auto}
 .phi{display:grid;gap:18px;margin:8px 0 26px}.phi b{display:block;font:800 21px/1.1 Doto,monospace;color:var(--ink);margin-bottom:3px}
-.foot{text-align:center;margin-top:30px}.small{font-size:13px;line-height:1.5}
+.para{margin-bottom:14px}.foot{text-align:center;margin-top:30px}.small{font-size:13px;line-height:1.5}
 .opts{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 20px}

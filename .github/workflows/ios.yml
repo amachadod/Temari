@@ -1,0 +1,55 @@
+name: iPhone app
+# Check: builds the app and plays it in a simulator. Runs when ios/ changes on this branch.
+# Release: run by hand (Actions > iPhone app > Run workflow > upload). Needs four secrets, see ios/README.md
+on:
+  push:
+    branches: [claude/temari-v5]
+    paths: [ios/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+    inputs:
+      upload: { description: Sign and send to App Store Connect, type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  check:
+    if: ${{ !inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - run: xcodebuild -version && xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40; exit ${PIPESTATUS[0]}
+      - name: Play it in a simulator
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS' in k for x in d[k]];p=[x for x in l if 'Pro Max' in x['name']] or l;print(p[-1]['name'],file=sys.stderr);print(p[-1]['udid'])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Temari.app
+          xcrun simctl privacy "$ID" grant microphone com.albertomachado.temari || true
+          (xcrun simctl launch --console-pty "$ID" com.albertomachado.temari -selfcheck > log.txt 2>&1 &) 
+          sleep 16; xcrun simctl io "$ID" screenshot shot.png
+          for i in $(seq 1 30); do grep -q TEMARI-CHECK log.txt && break; sleep 3; done
+          grep TEMARI-CHECK log.txt || (tail -40 log.txt; exit 1)
+          sips -Z 700 -s format jpeg -s formatOptions 45 shot.png --out s.jpg >/dev/null; echo "SHOT-BEGIN"; base64 -i s.jpg | fold -w 3000; echo "SHOT-END"
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator, path: shot.png }
+  release:
+    if: ${{ inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen && cd ios && xcodegen
+      - name: Archive, sign and upload
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eo pipefail
+          P="$RUNNER_TEMP/key.p8"; printf '%s' "$KEY" > "$P"; trap 'rm -f "$P"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$P" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Release -destination 'generic/platform=iOS' -archivePath build/Temari.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" archive | tail -40
+          cat > opts.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/Temari.xcarchive -exportPath build/out -exportOptionsPlist opts.plist "${AUTH[@]}" | tail -40

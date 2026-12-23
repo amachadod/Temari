@@ -1,0 +1,3 @@
+"NSMicrophoneUsageDescription" = "Temari records up to 8 seconds around you when you press Listen and turns them into music. The recording stays on your iPhone.";
+"NSCameraUsageDescription" = "Take a photo and Temari turns its light and colours into notes. The photo stays on your iPhone.";
+"NSPhotoLibraryAddUsageDescription" = "Lets you save the videos you make with Temari to your photos.";
