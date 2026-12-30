@@ -37,3 +37,4 @@ Reconstruida a partir del historial de git (hora de España). Las entradas anter
 - 23/12/2026 · Temari v5.5: Listen y Look dejan de ocupar una fila grande. Mood, Synth, Listen y Look van debajo de su capa (Air, Touch, Sound, Photo); abajo Play, Keep y Shelf.
 - 23/12/2026 · Temari v5.6 y app nativa para iPhone: carpeta ios/ (Swift + WKWebView con todo dentro, sin conexion), compilacion en GitHub Actions (.github/workflows/ios.yml), politica de privacidad (v5/privacy.html y en About), licencias de las fuentes.
 - 28/12/2026 · Temari v5.7: icono nuevo, plano, inspirado en el primero (pantalla negra, puntos, luz roja; sin la bola), con version oscura y para tenir; capas SVG en ios/icon/. Pendiente: adaptar a todos los iPhone y a iPad (ver CLAUDE.md).
+- 30/12/2026 · Temari v5.8: la flecha tambien deshace despues de cerrar y abrir la app (antes las notas guardadas no se podian quitar); mantenerla pulsada vacia la bola y otro toque la recupera. Sin cambios de color.

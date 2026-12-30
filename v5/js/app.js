@@ -48,7 +48,17 @@ function undo() {
   if ('photo' in p) E.setPhoto(p.photo); if (p.mood != null && p.mood !== S.mood) E.setMood(p.mood); if ('sound' in p && p.sound !== S.sound) { if (p.sound && E.ac) E.putSound(p.sound); else if (p.sound) S.sound = p.sound; else E.setSound(null); }
   if (E.ac) { E.apply(); E.synApply(); } peek = { s: W.undone, t: performance.now() }; $('#undo').setAttribute('aria-disabled', !past.length); ui(); save();
 }
-$('#undo').addEventListener('click', undo);
+/* after closing and opening the app, what is on the ball can still be taken off, last note first */
+function recall() { past.length = 0; if (S.photo) past.push({ photo: null }); if (S.sound) past.push({ sound: null }); S.touch.forEach((q, i) => past.push({ touch: S.touch.slice(0, i) })); $('#undo').setAttribute('aria-disabled', !past.length); }
+/* hold the arrow: an empty ball; one more tap brings it all back */
+function empty() {
+  if (mode !== 'ball' || E.busy) return; if (!S.touch.length && !S.sound && !S.photo) return toast(W.nothing, 1400);
+  wake(); hush(); word = null; lk = null; did({ touch: S.touch.slice(), sound: S.sound, photo: S.photo }); S.touch = []; if (S.sound) E.setSound(null); if (S.photo) E.setPhoto(null); buzz(18); toast(W.emptied, 2600); point(); ui(); save();
+}
+{ const u = $('#undo'); let tm = 0, held = false; const stop = () => { clearTimeout(tm); u.classList.remove('hold'); };
+  u.addEventListener('pointerdown', e => { if (e.button) return; held = false; u.classList.add('hold'); tm = setTimeout(() => { held = true; stop(); empty(); }, 650); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => u.addEventListener(n, stop)); u.addEventListener('contextmenu', e => e.preventDefault());
+  u.addEventListener('click', e => { stop(); if (held) { held = false; return; } undo(); }); }
 
 /* ---------- small talk ---------- */
 let tT = 0; const toast = (x, ms = 2600, head) => { const t = $('#toast'); t.textContent = ''; if (head) t.append(el('b', '', head)); t.append(x); t.classList.add('on'); clearTimeout(tT); if (ms) tT = setTimeout(() => t.classList.remove('on'), ms); };
@@ -261,7 +271,7 @@ document.addEventListener('contextmenu', e => { if (!e.target.matches('input')) 
 /* ---------- begin ---------- */
 (async function () {
   const h = new Date().getHours(); S.mood = h < 6 ? 2 : h < 11 ? 0 : h < 16 ? 5 : h < 19 ? 1 : h < 23 ? 3 : 2; /* it opens in the mood of the hour */
-  try { const r = await store.run('state', 'readonly', s => s.get('now')); if (r && !E.ac) { use(r); if (S.touch.length || S.sound || S.photo) touched = true; } } catch (e) {} loaded = true; fit(); ui(); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('#stage')); requestAnimationFrame(frame); setTimeout(E.ready, 120);
+  try { const r = await store.run('state', 'readonly', s => s.get('now')); if (r && !E.ac) { use(r); if (S.touch.length || S.sound || S.photo) touched = true; recall(); } } catch (e) {} loaded = true; fit(); ui(); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('#stage')); requestAnimationFrame(frame); setTimeout(E.ready, 120);
   const framed = window.self !== window.top; if (!framed && /^https?:$/.test(location.protocol)) { const l = el('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; const i = el('link'); i.rel = 'apple-touch-icon'; i.href = 'icon-180.png'; document.head.append(l, i); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 })();
 addEventListener('pagehide', flush);
