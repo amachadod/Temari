@@ -59,14 +59,6 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .kn .c{position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 36% 26%,#fff,#f3f3f1 42%,#d3d4d4);box-shadow:0 0 0 1px rgba(0,0,0,.13),0 6px 9px -2px rgba(0,0,0,.38),0 2px 2px rgba(0,0,0,.18),inset 0 -3px 4px rgba(0,0,0,.07);transform:rotate(var(--a))}
 .kn .c::after{content:"";position:absolute;left:50%;top:6px;width:3.5px;height:32%;margin-left:-1.75px;border-radius:2px;background:#1c1d1f}
 .kn.b .c{background:radial-gradient(circle at 36% 26%,#5a5d62,#2b2c2f 45%,#151618);box-shadow:0 0 0 1px #0b0b0c,0 6px 9px -2px rgba(0,0,0,.5),inset 0 1px 1px rgba(255,255,255,.25)}.kn.b .c::after{background:#fff}
-/* synth side: turned metal, with an edge you can almost feel */
-.board .kn .c{inset:2px;background:repeating-conic-gradient(#fbfbfb 0 4deg,#a3a6a9 5deg 8deg,#eeeeee 9deg 10deg);box-shadow:0 0 0 1px rgba(0,0,0,.16),0 6px 9px -2px rgba(0,0,0,.42),0 2px 2px rgba(0,0,0,.2)}
-.board .kn .c::before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle at 36% 26%,#fff,#f4f4f2 45%,#d2d4d4);box-shadow:0 0 0 1px rgba(0,0,0,.14),inset 0 1px 1px #fff}
-.board .kn .c::after{top:19%;height:24%;z-index:1}
-.board .kn.b .c,.board .snd .c{background:repeating-conic-gradient(#56595e 0 4deg,#101113 5deg 8deg,#3a3c40 9deg 10deg);box-shadow:0 0 0 1px #0b0b0c,0 6px 9px -2px rgba(0,0,0,.5)}
-.board .kn.b .c::before,.board .snd .c::before{background:radial-gradient(circle at 36% 26%,#505357,#2a2b2e 48%,#17181a);box-shadow:0 0 0 1px #0b0b0c,inset 0 1px 1px rgba(255,255,255,.2)}
-.board .snd .c{transition:transform .18s cubic-bezier(.3,1.5,.5,1)}.board .snd .c::after{width:7px;height:7px;margin-left:-3.5px;top:20%;border-radius:50%;background:#fff}
-.board .snd b{font:800 14px/1 Doto,monospace;color:var(--red);text-transform:uppercase;letter-spacing:-.02em;margin-bottom:-1px}
 .kn b{font:600 11.5px/1 Inter;letter-spacing:.02em;color:#4d5054}
 
 /* each key sits under the layer it feeds: Mood-Air, Synth-Touch, Listen-Sound, Look-Photo */
@@ -75,9 +67,8 @@ header p{font:800 12.5px/1 Doto,monospace;color:var(--red);margin-top:calc(6px +
 .board{grid-row:3/7;margin:0 -7px 0 0;grid-template-rows:calc(62px + 18px*var(--k)) minmax(0,1fr);gap:calc(6px + 6px*var(--k))}.board .knobs{grid-template-columns:repeat(4,1fr)}.board .kn .d{width:calc(47px + 11px*var(--k));height:calc(47px + 11px*var(--k))}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;min-height:0;align-items:center}.duo>*{min-height:0}#petals{height:100%;max-height:218px;aspect-ratio:200/202;overflow:visible;touch-action:none}
 .lefty{height:100%;max-height:212px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px}#stick{flex:1;min-height:0;width:100%;overflow:visible;touch-action:none}.pair{display:grid;grid-template-columns:1fr 1.12fr;gap:7px;width:100%;max-width:150px;height:calc(35px + 6px*var(--k));flex:none}.pair .k{border-radius:12px}.pair .k b{left:10px;top:0;bottom:0;display:flex;align-items:center;font-size:12.5px}.pair .k i{top:6px;right:6px;width:5px;height:5px}
-.key{transition:transform .06s}.key .sh{fill:#a9aba7}.key .cap{fill:url(#gP);stroke:rgba(0,0,0,.14);stroke-width:1}.key text{font:600 11px Inter,sans-serif;fill:#85888c;text-anchor:middle;pointer-events:none}.key.chord .sh{fill:#050506}.key.chord .cap{fill:url(#gK);stroke:#0b0b0c}.key.chord text{font-size:12.5px;fill:#d9dadb}.key.home text{fill:#df1f1a}.key.chord.home text{fill:#ff5347}
-.key.dn{transform:translateY(3px)}.key.dn .sh{opacity:0}.key.note.dn .cap{fill:#e9e9e4}.key.note.dn text{fill:#1c1d1f}.key.chord.dn .cap{fill:#0c0c0d}.key.chord.dn text{fill:#fff;filter:drop-shadow(0 0 4px #fff)}
-#stick{cursor:grab}#stick:focus{outline:none}#stick:focus-visible .rim{stroke:var(--blu);stroke-width:3}#stick text{font:800 10.5px Doto,monospace;fill:#8d9094;text-anchor:middle}#stick text.on{fill:#fff}#cap{transition:transform .16s cubic-bezier(.2,1.5,.4,1)}#stick.held #cap{transition:none}
+.key{transition:transform .06s}.key .sh{fill:#abada9}.key .cap{fill:url(#gP);stroke:rgba(0,0,0,.13);stroke-width:1}.key circle{fill:#d0d1cd}.key.home circle{fill:#df1f1a}.key.dn{transform:translateY(3.5px)}.key.dn .cap{fill:#f0f0ec}.key.dn .sh{opacity:0}.key.dn circle{fill:#ff3b30;filter:drop-shadow(0 0 5px #ff3b30)}
+#stick{cursor:grab}#stick:focus{outline:none}#stick:focus-visible .rim{stroke:var(--blu);stroke-width:3}#stick text{font:600 10.5px Inter,sans-serif;letter-spacing:.02em;fill:#74777b;text-anchor:middle;transition:fill .1s}#stick text.on{fill:#1c1d1f}#cap{transition:transform .16s cubic-bezier(.2,1.5,.4,1)}#stick.held #cap{transition:none}
 
 .k{position:relative;border-radius:calc(13px + 4px*var(--k));text-align:left;touch-action:manipulation;background:linear-gradient(#fefefd,#f1f1ee 55%,#e0e0dc);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 3px 0 #b4b5b2,0 7px 9px -2px rgba(0,0,0,.27),inset 0 1.5px 0 #fff;transition:transform .07s,box-shadow .07s}
 .k b{position:absolute;left:13px;bottom:calc(8px + 2px*var(--k));font:600 calc(13px + 1px*var(--k))/1 Inter;letter-spacing:-.005em}
