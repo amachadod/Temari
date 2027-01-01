@@ -7,7 +7,7 @@
 const D = window.DSP, { clamp } = D;
 const MOODS = [
   { name: 'Dawn',  root: 62, scale: [0, 2, 4, 7, 9],  inst: 'bell',    eye: 'breath',  tex: 'wind',  tg: .22, chords: [[50, 57, 61, 64, 66], [43, 50, 57, 59, 66], [47, 54, 57, 62, 66], [45, 52, 59, 61, 64]],
-    syn: 4, acc: '#', keys: [[50, 57, 61, 64, 66], [52, 59, 62, 67, 69], [54, 57, 61, 64, 69], [45, 52, 59, 61, 64], [47, 54, 57, 62, 66]], q: ['maj9', 'min7', 'min7', 'add9', 'min7'] },
+    syn: 0, acc: '#', keys: [[50, 57, 61, 64, 66], [52, 59, 62, 67, 69], [54, 57, 61, 64, 69], [45, 52, 59, 61, 64], [47, 54, 57, 62, 66]], q: ['maj9', 'min7', 'min7', 'add9', 'min7'] },
   { name: 'Kyoto', root: 62, scale: [0, 1, 5, 7, 8],  inst: 'koto',    eye: 'breath',  tex: 'drops', tg: .3,  chords: [[50, 57, 62, 67], [43, 50, 55, 58, 62], [51, 58, 62, 67], [45, 50, 57, 62, 67]],
     syn: 3, acc: 'b', keys: [[50, 57, 62, 67, 69], [51, 58, 62, 67, 70], [43, 50, 58, 62, 69], [45, 55, 62, 67, 70], [46, 53, 57, 62, 67]], q: ['sus4', 'maj7', 'min9', 'sus4', 'maj7'] },
   { name: 'Rain',  root: 57, scale: [0, 3, 5, 7, 10], inst: 'tine',    eye: 'glass',   tex: 'rain',  tg: .3,  chords: [[45, 52, 55, 60, 64], [41, 48, 57, 60, 64], [48, 55, 62, 64, 67], [40, 47, 55, 62, 67]],
@@ -17,7 +17,7 @@ const MOODS = [
   { name: 'Snow',  root: 64, scale: [0, 2, 5, 7, 9],  inst: 'glass',   eye: 'bell',    tex: 'wind',  tg: .3,  chords: [[52, 59, 64, 66, 71], [45, 52, 59, 61, 68], [42, 54, 57, 61, 64], [47, 54, 59, 61, 64]],
     syn: 2, acc: '#', keys: [[52, 59, 64, 66, 71], [54, 57, 61, 64, 68], [45, 52, 59, 61, 68], [47, 54, 61, 64, 69], [49, 56, 59, 64, 66]], q: ['add9', 'min9', 'maj9', 'sus9', 'min7'] },
   { name: 'Sea',   root: 60, scale: [0, 3, 5, 7, 10], inst: 'mallet',  eye: 'breath',  tex: 'sea',   tg: .42, chords: [[48, 55, 58, 63, 67], [44, 51, 60, 63, 67], [39, 51, 55, 62, 65], [46, 53, 58, 60, 65]],
-    syn: 5, acc: 'b', keys: [[48, 58, 63, 67, 74], [51, 58, 62, 65, 67], [41, 51, 56, 60, 67], [43, 50, 58, 62, 65], [46, 53, 60, 62, 67]], q: ['min9', 'maj9', 'min9', 'min7', 'add9'] }
+    syn: 0, acc: 'b', keys: [[48, 58, 63, 67, 74], [51, 58, 62, 65, 67], [41, 51, 56, 60, 67], [43, 50, 58, 62, 65], [46, 53, 60, 62, 67]], q: ['min9', 'maj9', 'min9', 'min7', 'add9'] }
 ];
 const ROWS = 12, LEN = { touch: 32, sound: 40, photo: 48 }, KEEP = 180;
 const rowNote = (mood, r) => { const M = MOODS[mood]; return M.root + 12 * Math.floor(r / 5) + M.scale[(r % 5 + 5) % 5]; };
@@ -86,7 +86,7 @@ E.start = function () {
   N.an = ac.createAnalyser(); N.an.fftSize = 1024; N.out.connect(N.an); N.anb = new Float32Array(1024);
   /* threads */
   [['air', .55, 0], ['touch', .5, .5], ['sound', .6, .35], ['photo', .7, .25]].forEach(([k, r, e]) => { const b = G(0), rs = G(r), es = G(e); b.connect(N.mix); b.connect(rs); rs.connect(N.rin); b.connect(es); es.connect(N.ein); N[k] = b; });
-  N.syn = G(.9); N.synb = G(0); { const q = (t, f, g) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.gain.value = g || 0; b.Q.value = .6; return b; }, c = [q('highpass', 34), q('lowshelf', 210, -2), q('highshelf', 2600, 2.5)]; N.syn.connect(c[0]); c[0].connect(c[1]); c[1].connect(c[2]); c[2].connect(N.synb); } /* room for a phone's small speaker */ N.synb.connect(N.mix); { const a = G(.62), b = G(.2); N.synb.connect(a); a.connect(N.rin); N.synb.connect(b); b.connect(N.ein); }
+  N.syn = G(.9); N.synb = G(0); { const q = (t, f, g) => { const b = ac.createBiquadFilter(); b.type = t; b.frequency.value = f; b.gain.value = g || 0; b.Q.value = .6; return b; }, c = [q('highpass', 22), q('lowshelf', 210, -1), q('highshelf', 2600, 2)]; N.syn.connect(c[0]); c[0].connect(c[1]); c[1].connect(c[2]); c[2].connect(N.synb); } /* room for a phone's small speaker */ N.synb.connect(N.mix); { const a = G(.62), b = G(.2); N.synb.connect(a); a.connect(N.rin); N.synb.connect(b); b.connect(N.ein); }
   N.chin = G(1); [[.0105, .53, .0026, -.85], [.0152, .71, -.0031, .85], [.0207, .37, .0034, 0]].forEach(([d, f, a, p]) => { const q = ac.createDelay(.06), o = ac.createOscillator(), m = G(a), pn = ac.createStereoPanner(); q.delayTime.value = d; o.frequency.value = f; o.connect(m); m.connect(q.delayTime); o.start(); pn.pan.value = p; N.chin.connect(q); q.connect(pn); pn.connect(N.syn); });
   { const h = new Float32Array(sr), r = D.rng(9); for (let i = 0; i < sr; i++) h[i] = r() * 2 - 1; N.noise = mono(h); }
   N.sa = ac.createAnalyser(); N.sa.fftSize = 2048; N.syn.connect(N.sa); N.vib = ac.createOscillator(); N.vib.frequency.value = 5.1; N.vib.start();
@@ -169,7 +169,7 @@ E.mark = mark; function mark(th, q, t, v) { const e = { t, th, k: q.k, r: q.r, v
 }
 
 /* ---------- the synth: six sounds, each made in its own way, all played and shaped alike ----------
-   Glow: soft waves through a filter. Keys and Bell: one tone bending another (FM). Harp: the overtones of a plucked string.
+   Deep: bright waves left almost bare, doubled left and right, over a very low floor. Keys and Bell: one tone bending another (FM). Harp: the overtones of a plucked string.
    Strings: a small section that never agrees exactly. Choir: a voice through the shape of a mouth. */
 const waves = new Map(); let voices = [];
 function table(key, f) { let w = waves.get(key); if (w) return w; const n = 64, im = new Float32Array(n), re = new Float32Array(n); for (let h = 1; h < n; h++) im[h] = f(h); w = E.ac.createPeriodicWave(re, im); waves.set(key, w); return w; }
@@ -181,9 +181,9 @@ const mouth = x => { const u = clamp(x, 0, 1) * 2, i = Math.min(1, u | 0), f = u
 const lowTo = (f, k) => Math.pow(261 / f, k);
 /* at: attack, rl: release (shortest, how much Slow adds). tau: how long it rings by itself. cut, env: how open, and how much more at the start */
 const SND = [
-  { name: 'Glow', g: .74, ch: .6, cut: 3.6, env: 1.8, et: .3, at: [.03, 1.4], rl: [.34, 1.3], vib: 30, strum: .007,
-    make(c) { const a = c.osc(morph(0), 1, -7, .5, -.55), b = c.osc(morph(0), 1, 7, .5, .55), d = c.osc(morph(0), 1, 1, .28, 0); c.osc('sine', .5, 0, .4, 0); const top = c.osc(morph(.5), 2, 4, 0, .2); let w = -1;
-      return { set() { const z = clamp(.24 + .76 * S.syn.shape + .3 * Math.max(0, c.y()), 0, 1); if (z !== w) { w = z; [a, b, d].forEach(o => o.setPeriodicWave(morph(z))); } const T = c.now(); a.detune.setTargetAtTime(-7 - 15 * c.wide(), T, .06); b.detune.setTargetAtTime(7 + 15 * c.wide(), T, .06); top.a.setTargetAtTime(.34 * c.wide(), T, .06); } }; } },
+  { name: 'Deep', g: 1.15, ch: .16, cut: 2.9, env: 1, et: .3, at: [.014, 1.4], rl: [.62, 1.5], vib: 22, strum: .004, deep: true,
+    make(c) { const a = c.osc(morph(.667), 1, -3.5, .5, -.7), b = c.osc(morph(.667), 1, 3.5, .5, .7), top = c.osc(morph(.667), 2, 5, 0, 0); let w = -1;
+      return { set() { const z = clamp(.667 + (S.syn.shape - .42) * (S.syn.shape < .42 ? 1.3 : .55), 0, 1); if (z !== w) { w = z; [a, b].forEach(o => o.setPeriodicWave(morph(z))); } const T = c.now(); a.detune.setTargetAtTime(-3.5 - 11 * c.wide(), T, .06); b.detune.setTargetAtTime(3.5 + 11 * c.wide(), T, .06); top.a.setTargetAtTime(.22 * c.wide(), T, .06); } }; } },
   { name: 'Keys', g: 1.45, ch: .3, cut: 3.4, env: 1, et: .2, at: [.0025, .5], rl: [.1, .9], tau: [1.5, .35], vib: 9, trem: .42, strum: .009, perc: true,
     make(c) { const sh = S.syn.shape, hi = c.f > 900 ? 7 : 14, a = c.osc('sine', 1, -2, .78, -.12), b = c.osc('sine', 1, 3, .3, .25); c.osc('sine', 2, 0, .07, 0); c.fm(a, 1, (.95 + 1.7 * sh) * lowTo(c.f, .3), (.26 + .5 * sh) * lowTo(c.f, .3), .55); c.fm(b, hi, (.32 + .5 * sh) * lowTo(c.f, .3), 0, .07); const top = c.osc('sine', 3, 5, 0, -.3); return { set() { top.a.setTargetAtTime(.1 * c.wide(), c.now(), .06); } }; } },
   { name: 'Bell', g: 1.2, ch: .34, cut: 6, env: 1, et: .3, at: [.002, .6], rl: [.5, 1.5], tau: [2.3, .35], vib: 7, trem: .25, strum: .018, perc: true,
@@ -228,23 +228,27 @@ function voice(f, t, v, x0, y0, s, pan) {
 const snd = s => s == null ? S.syn.sound : s;
 /* one note of the scale */
 E.synOn = function (r, t, v, x, y, s) { const q = voice(D.mtof(rowNote(S.mood, r)), t, v, x, y, snd(s), 0); return { perc: q.perc, move(n) { q.move(D.mtof(rowNote(S.mood, n))); }, mod: q.mod, off: q.off, set hand(h) { q.hand = h; } }; };
-/* the floor under a chord: its lowest note, an octave down when there is room, round and in the middle */
-function floor(m, t, v) {
-  const ac = E.ac, z = m => D.mtof(m > 47 ? m - 12 : m), g = ac.createGain(), sl = S.syn.slow, os = [['sine', 1, .8], ['triangle', 2, .16]].map(([w, r, a]) => { const o = ac.createOscillator(), h = ac.createGain(); o.type = w; o.r = r; o.frequency.value = z(m) * r; h.gain.value = a; o.connect(h); h.connect(g); o.start(t); return o; }); let done = false;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.115 * v, t + .05 + .5 * sl * sl); g.connect(N.syn); os[0].onended = () => g.disconnect();
-  return { move(n) { os.forEach(o => o.frequency.setTargetAtTime(z(n) * o.r, ac.currentTime, .05)); }, off(T) { if (done) return; done = true; T = Math.max(T, t + .06 + .5 * sl * sl); g.gain.setTargetAtTime(0, T, .22 + .5 * sl); os.forEach(o => o.stop(T + 4)); } };
+/* the floor under a chord: its lowest note far down, where you feel it more than hear it. Deep doubles it left and right, a hair
+   apart, so it breathes; its overtones carry it on a small speaker */
+const floors = new Set();
+function floor(m, t, v, deep) {
+  const ac = E.ac, z = m => { while (m > (deep ? 37 : 47)) m -= 12; return D.mtof(m); }, g = ac.createGain(), lp = ac.createBiquadFilter(), sl = S.syn.slow, at = (deep ? .03 : .05) + .5 * sl * sl; let done = false;
+  lp.Q.value = .5; lp.frequency.value = deep ? 350 * Math.pow(9, S.syn.open) : 4000; lp.connect(g); g.connect(N.syn);
+  const os = (deep ? [['sine', 1, 0.12, 0, 0], ['sine', 1, 0.05, 14, 0], ['sawtooth', 1, 0.5, -6, -1], ['sawtooth', 1, 0.5, 8, 1]] : [['sine', 1, .8, 0, 0], ['triangle', 2, .16, 0, 0]]).map(([w, r, a, d, p]) => { const o = ac.createOscillator(), h = ac.createGain(), q = ac.createStereoPanner(); o.type = w; o.r = r; o.detune.value = d; o.frequency.value = z(m) * r; h.gain.value = a; q.pan.value = p; o.connect(h); h.connect(q); q.connect(lp); o.start(t); return o; });
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((deep ? .2 : .115) * v, t + at); os[0].onended = () => { g.disconnect(); floors.delete(me); };
+  const me = { move(n) { os.forEach(o => o.frequency.setTargetAtTime(z(n) * o.r, ac.currentTime, .05)); }, tone() { if (deep) lp.frequency.setTargetAtTime(350 * Math.pow(9, S.syn.open), ac.currentTime, .05); }, off(T) { if (done) return; done = true; T = Math.max(T, t + at + .01); const k = deep ? .5 + .9 * sl : .22 + .5 * sl; g.gain.setTargetAtTime(0, T, k); os.forEach(o => o.stop(T + k * 7)); } }; floors.add(me); return me;
 }
 /* a whole chord, its notes spread from left to right and touched one just after the other, as a hand does */
 E.chordOn = function (i, t, v, x, y, s) {
-  const K = SND[snd(s)] || SND[0], of = j => MOODS[S.mood].keys[(j % 5 + 5) % 5], ns = of(i), vs = ns.map((m, j) => voice(D.mtof(m), t + j * K.strum, v * (j ? .45 : .34), x, y, snd(s), [0, -.5, .5, -.25, .3][j])), fl = floor(ns[0], t, v);
+  const K = SND[snd(s)] || SND[0], of = j => MOODS[S.mood].keys[(j % 5 + 5) % 5], ns = of(i), vs = ns.map((m, j) => voice(D.mtof(m), t + j * K.strum, v * (j ? .45 : K.deep ? .8 : .34), x, y, snd(s), [0, -.5, .5, -.25, .3][j])), fl = floor(ns[0], t, v, K.deep);
   return { perc: !!K.perc, move(n) { of(n).forEach((m, j) => vs[j].move(D.mtof(m))); fl.move(of(n)[0]); }, mod(a, b) { vs.forEach(q => q.mod(a, b)); }, off(T) { vs.forEach(q => q.off(T)); fl.off(T); }, set hand(h) { vs.forEach(q => q.hand = h); } };
 };
 /* the pads step back while you hold a chord */
 E.duck = on => { if (E.ac) N.pad.gain.setTargetAtTime(on ? .05 : .3, E.ac.currentTime, on ? .12 : .9); };
-E.synApply = () => { if (!E.ac) return; voices.forEach(v => { v.shape(); v.tone(); }); };
+E.synApply = () => { if (!E.ac) return; voices.forEach(v => { v.shape(); v.tone(); }); floors.forEach(f => f.tone()); };
 E.stitchSyn = function (k, r, d, x, y, c) { S.touch = S.touch.filter(q => !(q.k === k && q.r === r)); S.touch.push({ k, r, s: 1, d, x, y, c: c ? 1 : 0, v: S.syn.sound, skip: E.next + 3 }); if (S.touch.length > 28) S.touch.shift(); };
 /* one turn of the wave each sound makes, for the screen */
-E.waveAt = function (p) { const s = S.syn.sound, x = S.syn.shape, a = p * D.TAU; if (s === 1) return Math.sin(a + (.5 + 1.6 * x) * Math.sin(a)); if (s === 2) return .75 * Math.sin(a + (.4 + x) * Math.sin(3 * a)) + .25 * Math.sin(5 * a); let y = 0; const f = s === 3 ? h => Math.sin(h * Math.PI * pluckAt(x)) / Math.pow(h, 1.15) : s === 4 ? h => .6 / h * (h % 2 ? 1 : .6 + x * .6) : s === 5 ? h => { const m = mouth(x * 1.1), z = h * 220; return .6 / h + .5 * Math.exp(-Math.pow((z - m[0]) / 160, 2)) + .35 * Math.exp(-Math.pow((z - m[2]) / 200, 2)); } : h => { const u = x * 3, i = Math.min(2, u | 0), k = u - i; return MORPH[i](h) * (1 - k) + MORPH[i + 1](h) * k; }; for (let h = 1; h < 13; h++) y += f(h) * Math.sin(h * a); return clamp(y * .8, -1, 1); };
+E.waveAt = function (p) { const s = S.syn.sound, x = S.syn.shape, a = p * D.TAU; if (s === 1) return Math.sin(a + (.5 + 1.6 * x) * Math.sin(a)); if (s === 2) return .75 * Math.sin(a + (.4 + x) * Math.sin(3 * a)) + .25 * Math.sin(5 * a); let y = 0; const f = s === 3 ? h => Math.sin(h * Math.PI * pluckAt(x)) / Math.pow(h, 1.15) : s === 4 ? h => .6 / h * (h % 2 ? 1 : .6 + x * .6) : s === 5 ? h => { const m = mouth(x * 1.1), z = h * 220; return .6 / h + .5 * Math.exp(-Math.pow((z - m[0]) / 160, 2)) + .35 * Math.exp(-Math.pow((z - m[2]) / 200, 2)); } : h => { const u = clamp(.667 + (x - .42) * (x < .42 ? 1.3 : .55), 0, 1) * 3, i = Math.min(2, u | 0), k = u - i; return MORPH[i](h) * (1 - k) + MORPH[i + 1](h) * k; }; for (let h = 1; h < 13; h++) y += f(h) * Math.sin(h * a); return clamp(y * .8, -1, 1); };
 E.scope = b => { if (!E.ac) return false; N.sa.getFloatTimeDomainData(b); return true; };
 
 /* ---------- what you can do ---------- */

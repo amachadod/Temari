@@ -142,13 +142,12 @@ document.querySelectorAll('.th').forEach(n => { const k = n.dataset.t; let y = n
 
 /* ---------- SYNTH: the other side of the object ---------- */
 let synth = false, sew = true; const down = new Map(), stick = { x: 0, y: 0 };
-/* a flower for one thumb, a stick for the other. Five petals, a whole chord each, rising clockwise like a knob. All of them fit.
-   For a melody, touch the ball itself */
-const RI = 13, RO = 99, DEG = Math.PI / 180;
+/* a flower for one thumb, a stick for the other. Five round petals, as in the plum blossom of old Japanese crests: a whole chord each,
+   rising clockwise like a knob. All of them fit. The space between belongs to the nearest one. For a melody, touch the ball itself */
+const DEG = Math.PI / 180;
 (function () {
-  const P = (r, a) => `${(r * Math.cos(a)).toFixed(1)} ${(-r * Math.sin(a)).toFixed(1)}`, g = 2.6, co = 27, ci = 7, petal = i => { const a = (270 - 72 * i) * DEG, b = a - 72 * DEG, l = r => a - g / r, m = r => b + g / r; return `M${P(RI + ci, l(RI + ci))}L${P(RO - co, l(RO - co))}Q${P(RO, l(RO))} ${P(RO, l(RO) - co / RO)}A${RO} ${RO} 0 0 1 ${P(RO, m(RO) + co / RO)}Q${P(RO, m(RO))} ${P(RO - co, m(RO - co))}L${P(RI + ci, m(RI + ci))}Q${P(RI, m(RI))} ${P(RI, m(RI) + ci / RI)}A${RI} ${RI} 0 0 0 ${P(RI, l(RI) - ci / RI)}Q${P(RI, l(RI))} ${P(RI + ci, l(RI + ci))}Z`; };
-  let h = `<defs><radialGradient id="gP" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="${RO}"><stop offset=".08" stop-color="#e3e3df"/><stop offset=".45" stop-color="#f6f6f3"/><stop offset="1" stop-color="#fefefd"/></radialGradient><radialGradient id="gC" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#f1f1ef"/><stop offset="1" stop-color="#c9cbcc"/></radialGradient><radialGradient id="gD" cx=".6" cy=".7" r=".75"><stop offset="0" stop-color="#fbfbfa"/><stop offset="1" stop-color="#d9dada"/></radialGradient><linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050506"/><stop offset="1" stop-color="#232427"/></linearGradient></defs>`;
-  for (let i = 0; i < 5; i++) { const d = petal(i), [x, y] = P(66, (234 - 72 * i) * DEG).split(' '); h += `<g class="key${i ? '' : ' home'}" data-n="${i}"><path class="sh" d="${d}" transform="translate(0 4)"/><path class="cap" d="${d}"/><circle cx="${x}" cy="${y}" r="4.6"/></g>`; }
+  let h = `<defs><radialGradient id="gP" cx=".4" cy=".32" r=".78"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f6f6f3"/><stop offset="1" stop-color="#dcddd9"/></radialGradient><radialGradient id="gI" cx=".6" cy=".7" r=".8"><stop offset="0" stop-color="#fdfdfc"/><stop offset="1" stop-color="#e6e7e3"/></radialGradient><radialGradient id="gC" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#f1f1ef"/><stop offset="1" stop-color="#c9cbcc"/></radialGradient><radialGradient id="gD" cx=".6" cy=".7" r=".75"><stop offset="0" stop-color="#fbfbfa"/><stop offset="1" stop-color="#d9dada"/></radialGradient><linearGradient id="gW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050506"/><stop offset="1" stop-color="#232427"/></linearGradient></defs>`;
+  for (let i = 0; i < 5; i++) { const a = (234 - 72 * i) * DEG, x = (62 * Math.cos(a)).toFixed(1), y = (-62 * Math.sin(a)).toFixed(1); h += `<g transform="translate(${x} ${y})"><circle class="well" r="36"/><g class="key" data-n="${i}"><circle class="sh" cy="4" r="33.6"/><circle class="cap" r="33.6"/><circle class="in" r="24"/><circle class="led" r="4.2"/></g></g>`; }
   $('#petals').innerHTML = h;
   h = `<circle class="rim" r="57" fill="#f8f8f6" stroke="rgba(0,0,0,.2)"/><circle r="53.5" fill="url(#gW)"/>`; for (let i = 0; i < 40; i++) { const a = i * 9 * DEG; h += `<circle class="dt" cx="${(48.8 * Math.cos(a)).toFixed(1)}" cy="${(-48.8 * Math.sin(a)).toFixed(1)}" r="1.4" fill="#3f4246"/>`; }
   h += `<text y="-62">Bright</text><text y="70">Dark</text><text transform="translate(-62 0) rotate(-90)">Wave</text><text transform="translate(62 0) rotate(90)">Wide</text><g id="cap"><ellipse cy="5" rx="25" ry="24.5" fill="rgba(0,0,0,.6)"/><circle r="25" fill="url(#gC)" stroke="rgba(0,0,0,.35)" stroke-width=".8"/><circle r="17.5" fill="url(#gD)" stroke="rgba(0,0,0,.08)"/><circle r="3.6" fill="#df1f1a"/></g>`; $('#stick').innerHTML = h;
@@ -278,7 +277,7 @@ document.addEventListener('contextmenu', e => { if (!e.target.matches('input')) 
 
 /* ---------- begin ---------- */
 (async function () {
-  const h = new Date().getHours(); S.mood = h < 6 ? 2 : h < 11 ? 0 : h < 16 ? 5 : h < 19 ? 1 : h < 23 ? 3 : 2; S.syn.sound = E.MOODS[S.mood].syn; /* it opens in the mood of the hour */
+  const h = new Date().getHours(); S.mood = h < 6 ? 2 : h < 11 ? 0 : h < 16 ? 5 : h < 19 ? 1 : h < 23 ? 3 : 2; S.syn.sound = 0; /* it opens in the mood of the hour */
   try { const r = await store.run('state', 'readonly', s => s.get('now')); if (r && !E.ac) { use(r); if (S.touch.length || S.sound || S.photo) touched = true; recall(); } } catch (e) {} loaded = true; fit(); ui(); addEventListener('resize', fit); if (window.ResizeObserver) new ResizeObserver(fit).observe($('#stage')); requestAnimationFrame(frame); setTimeout(E.ready, 120);
   const framed = window.self !== window.top; if (!framed && /^https?:$/.test(location.protocol)) { const l = el('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; const i = el('link'); i.rel = 'apple-touch-icon'; i.href = 'icon-180.png'; document.head.append(l, i); if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 })();
