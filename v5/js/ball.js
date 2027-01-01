@@ -17,7 +17,7 @@ const tri = u => { u = u - Math.floor(u); return u < .5 ? 4 * u - 1 : 3 - 4 * u;
 function kiku(g, rot, n, hi, lo, m, gap) { const t = tri((g.lon + rot) * n / TAU), c = Math.max(.18, Math.cos(g.lat)), sl = (hi - lo) * n / Math.PI / c, w = BR / Math.sqrt(1 + sl * sl * .8); let v = 0; for (let j = 0; j < m; j++) { const L = (hi + lo) / 2 + (hi - lo) / 2 * t - j * gap, d = Math.abs(g.lat - L) * w; v = Math.max(v, (1 - j * .2) * Math.max(0, 1.15 - d * .85)); } return Math.min(1, v) * .8; }
 
 /* 5 x 7 dot letters */
-const F7 = { A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', 0: '3E5149453E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', ':': '0036360000', '+': '08083E0808', '-': '0808080808', '.': '0060600000', '?': '0201510906', ' ': '00' };
+const F7 = { A: '7E1111117E', B: '7F49494936', C: '3E41414122', D: '7F4141221C', E: '7F49494941', F: '7F09090901', G: '3E4149497A', H: '7F0808087F', I: '00417F4100', J: '2040413F01', K: '7F08142241', L: '7F40404040', M: '7F020C027F', N: '7F0408107F', O: '3E4141413E', P: '7F09090906', Q: '3E4151215E', R: '7F09192946', S: '4649494931', T: '01017F0101', U: '3F4040403F', V: '1F2040201F', W: '3F4038403F', X: '6314081463', Y: '0708700807', Z: '6151494543', 0: '3E5149453E', 1: '00427F4000', 2: '4261514946', 3: '2141454B31', 4: '1814127F10', 5: '2745454539', 6: '3C4A494930', 7: '0171090503', 8: '3649494936', 9: '064949291E', ':': '0036360000', '+': '08083E0808', '-': '0808080808', '.': '0060600000', '#': '143E143E14', '♭': '7F28281000', '?': '0201510906', ' ': '00' };
 const glyph = {}; for (const k in F7) glyph[k] = F7[k].match(/../g).map(h => parseInt(h, 16));
 const KJ = [['0', '0', '70', '7ff8', '7ff80', '40c00', 'c00', 'c00', '7fffc', 'ffffc', 'c00', 'c00', 'c00', '1ffffe', '1ffffe', 'c00', 'c00', 'c00', 'c00', 'c00', 'c00', 'fc00'], ['0', '0', '60d8', '1e0dc', '1f80c6', '1f0ffe', '31ffe', '300c0', '3fcc6', '1feeec', '1f06ec', '302f8', '300f0', '3f3f8', '1fe7d8', '1f1cce', '318c6', '300c0', '303c6', '38006', '1fffe', 'fffc']];
 const kanji = []; KJ.forEach((g, i) => g.forEach((h, y) => { const v = parseInt(h, 16); for (let x = 0; x < 22; x++) if (v >> (21 - x) & 1) kanji.push({ x: 7 + i * 24 + x, y: 19 + y, d: Math.random() * 900 }); }));
@@ -25,6 +25,18 @@ const kanji = []; KJ.forEach((g, i) => g.forEach((h, y) => { const v = parseInt(
 const make = () => new Float32Array(N * N * 3);
 function put(o, x, y, c, v) { x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= N || y >= N || v <= 0) return; const i = (y * N + x) * 3; for (let k = 0; k < 3; k++) { const q = c[k] * v; if (q > o[i + k]) o[i + k] = q; } }
 function text(o, s, y, c, v) { s = s.toUpperCase(); let w = -1; for (const ch of s) w += (ch === ' ' ? 3 : 6); let x = Math.round(C - (w - 1) / 2); for (const ch of s) { const g = glyph[ch]; if (g && ch !== ' ') g.forEach((b, i) => { for (let r = 0; r < 7; r++) if (b >> r & 1) put(o, x + i, y + r, c, v); }); x += ch === ' ' ? 3 : 6; } }
+/* one letter, twice the size, with its sharp or flat */
+function big(o, s, x, y, c, v) { const g = glyph[s[0]]; if (!g) return; g.forEach((b, i) => { for (let r = 0; r < 7; r++) if (b >> r & 1) for (let p = 0; p < 4; p++) put(o, x + i * 2 + (p & 1), y + r * 2 + (p >> 1), c, v); }); if (s[1]) glyph[s[1] === 'b' ? '♭' : '#'].forEach((b, i) => { for (let r = 0; r < 7; r++) if (b >> r & 1) put(o, x + 11 + i, y - 1 + r, c, v); }); }
+/* what you play, drawn the way sand settles on a ringing plate: only the places that stay still.
+   L: { s: how many petals, k: how far apart the rings of each note are, ph, rot, a: light, z: size }. wv: the real wave, bending it */
+const PX = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) PX.push([Math.hypot(x - C, y - C) / 30, Math.atan2(y - C, x - C)]);
+const field = new Float32Array(N * N);
+function plate(o, L, wv, hole) {
+  const n = L.k.length, z = Math.max(.05, L.z);
+  for (let i = 0; i < N * N; i++) { let [r, th] = PX[i]; if (r > 1.09) { field[i] = 9; continue; } r = (r + (wv ? wv[((th + Math.PI) / TAU * 255) | 0] : 0)) / z; let v = 0; const c1 = Math.cos(L.s * (th + L.rot)), c2 = 2 * c1 * c1 - 1; for (let j = 0; j < n; j++) { const w = j % 3, q = Math.cos(Math.PI * L.k[j] * r - L.ph * (1 + j * .13)); v += (w === 1 ? .7 * q : q * (w ? c2 : c1)) * (w === 2 ? .55 : j ? .7 : 1) * Math.min(1, r * (w ? 2.6 : 1.8)); } field[i] = v; }
+  for (const g of G) { if (!g.on) continue; const i = g.i / 3, x = i % N, y = i / N | 0; if (x < 1 || y < 1 || x > N - 2 || y > N - 2) continue; const e = Math.min(1, (30 - g.d) / 2.2) * (hole ? Math.max(0, Math.min(1, (g.d - hole) / 2.5)) : 1); if (e <= 0) continue;
+    const v = field[i], gx = (field[i + 1] - field[i - 1]) / 2, gy = (field[i + N] - field[i - N]) / 2, gr = Math.hypot(gx, gy), d = Math.abs(v) / (gr + .03), a = (Math.max(0, Math.min(1, 1.22 - d)) * Math.min(1, .12 + gr * 8) + Math.max(0, v) * .05) * e * L.a; if (a > .015) { o[g.i] = Math.max(o[g.i], a * COL.ink[0]); o[g.i + 1] = Math.max(o[g.i + 1], a * COL.ink[1]); o[g.i + 2] = Math.max(o[g.i + 2], a * COL.ink[2]); } }
+}
 function dim(o, k) { for (let i = 0; i < o.length; i++) o[i] *= k; }
 
 /* v: { pos, th: { touch: [..], sound: [..], photo: [..] }, tex, texn, vol, mute, glow: {touch,sound,photo}, hits: [{th,k,r,a}], level, air, flat } */
@@ -63,5 +75,5 @@ function paint(g, x, y, px, o, glow) {
 /* 手毬 forms dot by dot, falls, bounces and is gone */
 function intro(o, t, fall) { if (t > fall + 1450) return false; const ft = Math.max(0, t - fall); for (const p of kanji) { let a = Math.min(1, Math.max(0, (t - p.d) / 300)), y = p.y; if (ft > 0) { const u = Math.max(0, ft - p.d * .24) / 1000; y = p.y + 62 * u * u; if (y > 55) y = 55 - (y - 55) * .35; a *= Math.max(0, 1 - ft / 1300); } if (a > 0) put(o, p.x, y, COL.ink, a); } return true; }
 
-window.BALL = { N, C, BR, G, COL, make, put, text, dim, ball, place, under, paint, intro };
+window.BALL = { N, C, BR, G, COL, make, put, text, big, plate, dim, ball, place, under, paint, intro };
 })();

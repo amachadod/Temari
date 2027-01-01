@@ -13,7 +13,7 @@ The round screen is a thread ball that turns. Whatever you touch, record or phot
 | **Listen** | Records up to 8 s and puts it in tune with the chords |
 | **Look** | A photo becomes notes, a skin for the ball and a mood |
 | **Undo** (round arrow) | Takes back the last change to the ball, up to 60 steps: notes, sound, photo, unpicking, opening a piece |
-| **Synth** | A stick for the left thumb that shapes the tone (bright, dark, wave, wide; stays put, tap to centre) and a five-petal flower for the right, one note per petal, outer half = higher. Knobs Shape, Open, Slow. Stitch keeps what you play on the ball |
+| **Synth** | A stick for the left thumb that shapes the tone (bright, dark, wave, wide; stays put, tap to centre) and a five-petal flower for the right: dark inner keys play a whole chord, white outer keys one note, all in the mood. The sound wheel picks one of six instruments (Glow, Keys, Bell, Harp, Strings, Choir; each mood brings its own), then knobs Shape, Open, Slow. The screen draws a white flower for each key, made from its notes and the real wave, with the chord's name. Stitch keeps what you play on the ball |
 | Mood, Synth, Listen, Look | Each key sits under the layer it feeds: Air, Touch, Sound, Photo |
 | Play, Keep, Shelf | Start/stop, save the last 3 minutes, your collection. Mood goes through six places |
 
