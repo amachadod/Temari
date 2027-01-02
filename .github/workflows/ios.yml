@@ -1,0 +1,84 @@
+name: iPhone app
+# Check: builds the app and plays it in a simulator. Runs when ios/ changes on this branch.
+# Release: run by hand (Actions > iPhone app > Run workflow > upload). Needs four secrets, see ios/README.md
+on:
+  push:
+    branches: [claude/temari-v5]
+    paths: [ios/**, .github/workflows/ios.yml]
+  workflow_dispatch:
+    inputs:
+      upload: { description: Sign and send to App Store Connect, type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  # Intel machines have a shorter queue than the arm64 ones (GitHub is short of those since November 2026)
+  check-build:
+    if: ${{ !inputs.upload }}
+    runs-on: macos-26-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Build for iPhone and for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee b1.txt | tail -5
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee b2.txt | tail -5
+          echo "::notice title=Build::$(xcodebuild -version | tr '\n' ' ') warnings $(cat b1.txt b2.txt | grep -c 'warning:' || true) $(cat b1.txt b2.txt | grep 'warning:' | sort -u | head -5 | tr '\n' ' ')"
+          echo "::notice title=Files::$(du -sh build/Build/Products/Release-iphoneos/Temari.app | cut -f1) $(ls build/Build/Products/Release-iphoneos/Temari.app | tr '\n' ' ')"
+  # The simulator is too slow on Intel, so this one waits for an arm64 machine
+  check-play:
+    if: ${{ !inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Newest Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -5
+      - name: Play it in a simulator
+        timeout-minutes: 20
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];l=[x for k in sorted(d) if 'iOS-26' in k for x in d[k]] or [x for k in sorted(d) if 'iOS' in k for x in d[k]];p=[x for x in l if 'Pro Max' in x['name']] or l;print(p[-1]['udid'])")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b > /dev/null
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/Temari.app
+          xcrun simctl privacy "$ID" grant microphone com.albertomachado.temari || true
+          nohup xcrun simctl launch --console-pty "$ID" com.albertomachado.temari -selfcheck > log.txt 2>&1 &
+          for i in $(seq 1 60); do sleep 3; [ $i = 6 ] && xcrun simctl io "$ID" screenshot shot.png; grep -q TEMARI-CHECK log.txt && break; done
+          xcrun simctl io "$ID" screenshot shot2.png
+          echo "::notice title=Check::$(grep TEMARI-CHECK log.txt | head -1 || echo nothing) $(grep -v TEMARI-CHECK log.txt | tail -3 | tr '\n' ' ' | cut -c1-400)"
+          grep -q TEMARI-CHECK log.txt
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: simulator, path: "*.png", if-no-files-found: ignore }
+  release:
+    if: ${{ inputs.upload }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -sSL -o x.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -q x.zip -d "$RUNNER_TEMP" && cd ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Archive, sign and upload
+        env:
+          KEY: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eo pipefail
+          P="$RUNNER_TEMP/key.p8"; printf '%s' "$KEY" > "$P"; trap 'rm -f "$P"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$P" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/Temari.xcodeproj -scheme Temari -configuration Release -destination 'generic/platform=iOS' -archivePath build/Temari.xcarchive DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" "${AUTH[@]}" archive | tail -40
+          cat > opts.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>destination</key><string>upload</string><key>teamID</key><string>$TEAM</string><key>signingStyle</key><string>automatic</string></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath build/Temari.xcarchive -exportPath build/out -exportOptionsPlist opts.plist "${AUTH[@]}" | tail -40
